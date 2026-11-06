@@ -1,0 +1,12 @@
+/* 选项之间的间距 */
+.profile-tabs.ant-segmented .ant-segmented-group {
+  gap: 16px;
+}
+
+/* 选中项：浅灰背景，去掉阴影 */
+/* thumb 是切换时滑动的背景，也要一起修改 */
+.profile-tabs.ant-segmented .ant-segmented-item-selected,
+.profile-tabs.ant-segmented .ant-segmented-thumb {
+  background: #f0f0f0;
+  box-shadow: none;
+}

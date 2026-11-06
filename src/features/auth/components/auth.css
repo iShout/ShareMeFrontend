@@ -1,0 +1,132 @@
+/* 小红书单列表单结构 + ShareMe Figma 的白底、珊瑚红和柔和灰色。 */
+.shareme-auth-root .ant-modal {
+  max-width: calc(100vw - 32px);
+  padding-bottom: 0;
+}
+
+.shareme-auth-container {
+  max-height: calc(100dvh - 32px);
+  overflow-y: auto;
+  display: flex;
+  flex-direction: column;
+  padding: 48px 48px 32px;
+  border-radius: 20px;
+}
+
+.shareme-auth-login {
+  min-height: 480px;
+}
+
+.shareme-auth-header {
+  margin-bottom: 36px;
+  text-align: center;
+}
+
+.shareme-auth-title {
+  font-weight: 700;
+  letter-spacing: 0;
+}
+
+.shareme-auth-body {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+}
+
+.shareme-auth-close {
+  top: 18px;
+  inset-inline-end: 18px;
+  color: #767a7d;
+}
+
+.shareme-auth-form .ant-form-item {
+  margin-bottom: 16px;
+}
+
+/* 保留真实 label 关联，视觉上采用参考图的占位提示。 */
+.shareme-auth-form .ant-form-item-label {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+.shareme-auth-form .ant-input,
+.shareme-auth-form .ant-input-affix-wrapper {
+  border-radius: 24px;
+}
+
+.shareme-auth-form .ant-input-affix-wrapper .ant-input {
+  border-radius: 0;
+}
+
+.shareme-auth-form .ant-form-item-explain-error {
+  padding-inline: 12px;
+  font-size: 12px;
+}
+
+.shareme-auth-submit {
+  height: 48px;
+  margin-top: 8px;
+  border-radius: 24px;
+  font-size: 16px;
+}
+
+.shareme-auth-switch {
+  margin-top: auto;
+  padding-top: 24px;
+  text-align: center;
+}
+
+.shareme-auth-switchButton {
+  height: 32px;
+  padding: 0 8px;
+  color: #767a7d;
+  font-size: 14px;
+  font-weight: 400;
+}
+
+.shareme-auth-switchButton:not(:disabled):hover {
+  color: #da4f49;
+}
+
+.shareme-auth-notice {
+  margin-bottom: 20px;
+  border-radius: 10px;
+}
+
+.shareme-auth-register .shareme-auth-header {
+  margin-bottom: 28px;
+}
+
+.shareme-auth-register .shareme-auth-form .ant-form-item {
+  margin-bottom: 12px;
+}
+
+@media (max-width: 480px) {
+  .shareme-auth-container {
+    padding: 48px 28px 28px;
+  }
+}
+
+@media (max-height: 600px) {
+  .shareme-auth-container {
+    padding-top: 40px;
+    padding-bottom: 24px;
+  }
+
+  .shareme-auth-login {
+    min-height: 0;
+  }
+
+  .shareme-auth-header {
+    margin-bottom: 24px;
+  }
+}
+
+.shareme-auth-login .shareme-auth-submit {
+  margin-top: 32px;
+}

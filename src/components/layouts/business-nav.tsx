@@ -1,0 +1,85 @@
+'use client'
+
+import Link from 'next/link'
+import Image from 'next/image'
+import { usePathname } from 'next/navigation'
+import { Button } from 'antd'
+import { useAuth } from '@/features/auth/hooks/use-auth'
+import { AuthSessionStatus } from '@/features/auth/types'
+import { DiscoverIcon } from '@/components/icons/discover-icon'
+import { PublishIcon } from '@/components/icons/publish-icon'
+import { UserIcon } from '@/components/icons/user-icon'
+
+export function BusinessNav() {
+  const pathname = usePathname()
+  const { session, openAuth } = useAuth()
+
+  const navList = [
+    { href: '/post', label: '发现', icon: DiscoverIcon },
+    { href: '/post/new', label: '发布', icon: PublishIcon },
+  ]
+  if (session.status === AuthSessionStatus.Authenticated) {
+    navList.push({
+      href: '/user',
+      label: session.user.nickname!,
+      icon: UserIcon,
+    })
+  }
+
+  return (
+    <nav
+      aria-label="主导航"
+      className="flex w-full flex-col flex-nowrap items-stretch gap-3"
+    >
+      {navList.map(({ href, label, icon: Icon }) => (
+        <Link
+          key={href}
+          href={href}
+          onNavigate={(event) => {
+            if (
+              href === '/post/new' &&
+              session.status !== AuthSessionStatus.Authenticated
+            ) {
+              event.preventDefault()
+              openAuth('login')
+            }
+          }}
+          className="flex items-center gap-4 rounded-2xl px-4 py-4 text-4 text-foreground hover:bg-primary-hover hover:no-underline aria-[current=page]:bg-primary-hover aria-[current=page]:text-primary"
+          aria-current={
+            pathname === href ||
+            (pathname.startsWith(`${href}/`) &&
+              !(
+                href === '/post' &&
+                (pathname === '/post/new' || pathname.startsWith('/post/new/'))
+              ))
+              ? 'page'
+              : undefined
+          }
+        >
+          {href === '/user' && session.status === AuthSessionStatus.Authenticated ? (
+            <Image
+              src={session.avatar}
+              alt=""
+              width={24}
+              height={24}
+              unoptimized
+              className="size-6 shrink-0 rounded-full object-cover"
+            />
+          ) : (
+            <Icon className="size-5 shrink-0" />
+          )}
+          <span>{label}</span>
+        </Link>
+      ))}
+      <div className='mt-5'>
+        {session.status === AuthSessionStatus.Unauthenticated && (
+          <>
+            <Button type="primary" size='large' className='w-full rounded-3xl bg-primary' onClick={() => openAuth('login')}>
+              登录
+            </Button>
+          </>
+        )}
+      </div>
+    </nav>
+  )
+}

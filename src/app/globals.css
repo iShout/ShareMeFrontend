@@ -1,0 +1,148 @@
+@layer theme, base, antd, components, utilities;
+
+@import "tailwindcss";
+
+:root {
+  --background: #f7f8fa;
+  --foreground: #24282b;
+}
+@theme inline {
+  --color-background: var(--background);
+  --color-foreground: var(--foreground);
+  --color-primary: #da4f49;
+  --color-primary-hover: #fff1ee;
+  --color-secondary: #1d4ed8;
+  --color-muted: #767a7d;
+  --color-input: #f7f8f8;
+  --font-sans: Arial, Helvetica, sans-serif;
+}
+/* Keep legacy element styles below antd and Tailwind utilities. */
+@layer base {
+  * {
+    box-sizing: border-box;
+  }
+  body {
+    margin: 0;
+    background: var(--background);
+    color: var(--foreground);
+    font-family: Arial, Helvetica, sans-serif;
+  }
+  a {
+    text-decoration: none;
+  }
+  a:hover {
+    text-decoration: underline;
+  }
+  button:not(:where([class^="ant-"], [class*=" ant-"])),
+  .button {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-height: 42px;
+    border: 0;
+    border-radius: 6px;
+    padding: 10px 18px;
+    background: #1d4ed8;
+    color: white;
+    font: inherit;
+    cursor: pointer;
+  }
+  button:not(:where([class^="ant-"], [class*=" ant-"])):disabled {
+    opacity: 0.6;
+    cursor: wait;
+  }
+  button.secondary:not(:where([class^="ant-"], [class*=" ant-"])) {
+    background: #edf1f7;
+    color: #17202a;
+  }
+  :focus-visible {
+    outline: 3px solid #2563eb;
+    outline-offset: 3px;
+  }
+  h1 {
+    font-size: 26px;
+    font-weight: 600;
+    margin: 0 0 12px;
+  }
+  p {
+    margin: 0 0 20px;
+    color: #526071;
+    line-height: 1.7;
+  }
+  .brand {
+    font-size: 22px;
+    font-weight: 700;
+  }
+  .app-header {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: space-between;
+    gap: 24px;
+    padding: 20px;
+    background: white;
+    border-bottom: 1px solid #e4e8ee;
+  }
+  nav {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 20px;
+  }
+  nav a[aria-current="page"] {
+    color: #1d4ed8;
+    font-weight: 600;
+  }
+  .app-content {
+    display: flex;
+    padding: 32px 24px;
+  }
+  .panel {
+    background: white;
+    border: 1px solid #e4e8ee;
+    border-radius: 10px;
+    padding: 32px;
+  }
+  .page-heading {
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 20px;
+  }
+  .standalone {
+    min-height: 100dvh;
+    display: grid;
+    place-items: center;
+    padding: 24px;
+  }
+  form:not(:where([class^="ant-"], [class*=" ant-"])) {
+    display: grid;
+    gap: 12px;
+  }
+  input:not(:where([class^="ant-"], [class*=" ant-"])) {
+    width: 100%;
+    min-height: 44px;
+    border: 1px solid #aeb8c5;
+    border-radius: 6px;
+    padding: 10px 12px;
+    font: inherit;
+  }
+  .error {
+    color: #b91c1c;
+    margin: 0;
+  }
+  @media (max-width: 640px) {
+    .app-header {
+      align-items: flex-start;
+      flex-direction: column;
+      padding: 20px;
+    }
+    .app-content {
+      padding: 20px;
+    }
+    .panel {
+      padding: 24px;
+    }
+  }
+}

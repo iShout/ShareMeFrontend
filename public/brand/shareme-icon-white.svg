@@ -1,0 +1,5 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="128" height="128" viewBox="0 0 128 128" fill="none" role="img" aria-labelledby="shareme-icon-white-title shareme-icon-white-desc">
+  <title id="shareme-icon-white-title">ShareMe white icon</title>
+  <desc id="shareme-icon-white-desc">White ShareMe symbol for dark backgrounds.</desc>
+  <path fill="#FFFFFF" d="M66 12H94C111 12 124 25 124 42V60C124 69 119 77 112 81L120 94L107 87V65C107 48 94 35 77 35H43C46 21 54 12 66 12Z"/><path fill="#FFFFFF" fill-rule="evenodd" d="M31 40H76C91 40 102 51 102 66V84C102 99 91 110 76 110H45L22 122L27 110C13 108 4 98 4 84V66C4 51 16 40 31 40Z M40 61A3.5 3.5 0 0 1 43.5 64.5V69.5A3.5 3.5 0 0 1 36.5 69.5V64.5A3.5 3.5 0 0 1 40 61Z M67 61A3.5 3.5 0 0 1 70.5 64.5V69.5A3.5 3.5 0 0 1 63.5 69.5V64.5A3.5 3.5 0 0 1 67 61Z M39 80C46 88 61 88 68 80C69 79 71 79 72 80C73 81 73 83 72 84C63 95 44 95 35 84C34 83 34 81 35 80C36 79 38 79 39 80Z"/>
+</svg>
