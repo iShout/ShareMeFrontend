@@ -10,15 +10,16 @@ import { DiscoverIcon } from '@/components/icons/discover-icon'
 import { PublishIcon } from '@/components/icons/publish-icon'
 import { UserIcon } from '@/components/icons/user-icon'
 
-export function BusinessNav() {
+export function BusinessNav({ onLogout }: { onLogout: () => void }) {
   const pathname = usePathname()
   const { session, openAuth } = useAuth()
+  const isAuthenticated = session.status === AuthSessionStatus.Authenticated
 
   const navList = [
     { href: '/post', label: '发现', icon: DiscoverIcon },
     { href: '/post/new', label: '发布', icon: PublishIcon },
   ]
-  if (session.status === AuthSessionStatus.Authenticated) {
+  if (isAuthenticated) {
     navList.push({
       href: '/user',
       label: session.user.nickname!,
@@ -29,7 +30,7 @@ export function BusinessNav() {
   return (
     <nav
       aria-label="主导航"
-      className="flex w-full flex-col flex-nowrap items-stretch gap-3"
+      className="flex w-full flex-1 flex-col flex-nowrap items-stretch gap-3"
     >
       {navList.map(({ href, label, icon: Icon }) => (
         <Link
@@ -38,7 +39,7 @@ export function BusinessNav() {
           onNavigate={(event) => {
             if (
               href === '/post/new' &&
-              session.status !== AuthSessionStatus.Authenticated
+              !isAuthenticated
             ) {
               event.preventDefault()
               openAuth('login')
@@ -56,7 +57,7 @@ export function BusinessNav() {
               : undefined
           }
         >
-          {href === '/user' && session.status === AuthSessionStatus.Authenticated ? (
+          {href === '/user' && isAuthenticated ? (
             <Image
               src={session.avatar}
               alt=""
@@ -71,15 +72,16 @@ export function BusinessNav() {
           <span>{label}</span>
         </Link>
       ))}
-      <div className='mt-5'>
-        {session.status === AuthSessionStatus.Unauthenticated && (
-          <>
-            <Button type="primary" size='large' className='w-full rounded-3xl bg-primary' onClick={() => openAuth('login')}>
-              登录
-            </Button>
-          </>
-        )}
-      </div>
+      {session.status !== AuthSessionStatus.Loading && (
+        <Button
+          type="primary"
+          size="large"
+          className="mt-auto w-full rounded-3xl bg-primary"
+          onClick={isAuthenticated ? onLogout : () => openAuth('login')}
+        >
+          {isAuthenticated ? '退出账号' : '登录'}
+        </Button>
+      )}
     </nav>
   )
 }

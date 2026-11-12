@@ -69,16 +69,36 @@ export const createNewPost = (data: CreatePostRequest) =>
   })
 
 // 分页查询帖子
-export const getPostsList = (data: PageRequest & { userId?: number }) => {
+export const getPostsList = (
+  data: PageRequest & { userId?: number },
+  options?: RequestOptions,
+) => {
   return httpRequest<PageResponse<PostPreviewData>>('/posts/list', data, {
+    ...options,
     method: 'POST',
   })
 }
+
+export const getMyPostsList = (
+  source: 'SAVES' | 'LIKES' | 'HISTORY',
+  data: PageRequest,
+  options?: RequestOptions,
+) =>
+  httpRequest<PageResponse<PostPreviewData>>(`/posts/me/${source}`, data, {
+    ...options,
+    method: 'POST',
+  })
 
 // 查询帖子详情
 export const getPostDetail = (postId: string | number) => {
   return httpRequest<PostDetailResponse>(`/posts/${postId}/detail`)
 }
+
+export const recordPostView = (postId: string | number) =>
+  httpRequest<void>(`/posts/${postId}/view`, undefined, {
+    method: 'POST',
+    showErrorMessage: false,
+  })
 
 //点赞帖子
 export const likePost = (postId: string | number) => {

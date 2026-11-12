@@ -1,5 +1,5 @@
 import type { CurrentUser, LoginRequest } from "@/types/auth";
-import type { UserCreateRequest } from "@/types/user";
+import type { UploadAvatarResponse, UserCreateRequest } from "@/types/user";
 
 export type AuthMode = "login" | "register";
 
@@ -35,6 +35,9 @@ export interface AuthContextValue {
 
   signIn: (data: LoginRequest) => Promise<void>;
   signUp: (data: UserCreateRequest) => Promise<void>;
+
+  isUploadingAvatar: boolean;
+  changeAvatar: (file: File) => Promise<UploadAvatarResponse>;
 
   logout: () => void;
   retrySession: () => void;

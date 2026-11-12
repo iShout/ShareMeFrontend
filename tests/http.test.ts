@@ -19,7 +19,7 @@ import {
 } from "../src/lib/auth/token";
 import { uploadAvatar } from "../src/api/user";
 import { syncPostImages, uploadPostImage } from "../src/api/post";
-import { loadAvatarBlob } from "../src/features/auth/lib/avatar";
+import { getAvatarImageUrl, loadAvatarBlob } from "../src/features/auth/lib/avatar";
 import { subscribeHttpErrors } from "../src/lib/http/feedback";
 
 const originalAdapter = httpClient.defaults.adapter;
@@ -62,6 +62,16 @@ function mockResponse(
     };
   };
 }
+
+test("post avatars use the same-origin API and preserve local preview URLs", () => {
+  assert.equal(getAvatarImageUrl("/user/123/avatar"), "/api/user/123/avatar");
+  assert.equal(getAvatarImageUrl("/api/user/123/avatar"), "/api/user/123/avatar");
+  assert.equal(
+    getAvatarImageUrl("blob:http://localhost/preview"),
+    "blob:http://localhost/preview",
+  );
+  assert.equal(getAvatarImageUrl(null), "/brand/default-avatar.jpg");
+});
 
 test("GET uses query, unwraps body, and attaches the current token", async (t) => {
   const notifications: HttpError[] = [];

@@ -3,7 +3,7 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react'
 
 import { login as loginApi, getCurrentUser } from '@/api/auth'
-import { createUser } from '@/api/user'
+import { createUser, uploadAvatar } from '@/api/user'
 import {
   getAccessToken,
   setAccessToken,
@@ -58,6 +58,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const [mode, setMode] = useState<AuthMode | null>(null)
   const [notice, setNotice] = useState('')
   const [isSubmitting, setIsSubmitting] = useState(false)
+  const [isUploadingAvatar, setIsUploadingAvatar] = useState(false)
 
   // 增加这个值，会重新执行恢复身份的 Effect。
   const [restoreAttempt, setRestoreAttempt] = useState(0)
@@ -205,6 +206,24 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     }
   }
 
+  async function changeAvatar(file: File) {
+    if (session.status !== AuthSessionStatus.Authenticated || isUploadingAvatar) {
+      throw new Error('当前无法上传头像')
+    }
+
+    setIsUploadingAvatar(true)
+    try {
+      const result = await uploadAvatar(file)
+      // 上传完成时仍属于原会话，才更新全局头像。
+      setSession((current) =>
+        current === session ? { ...session, avatarBlob: file } : current,
+      )
+      return result
+    } finally {
+      setIsUploadingAvatar(false)
+    }
+  }
+
   function logout() {
     if (submittingRef.current || session.status === AuthSessionStatus.Loading) {
       return
@@ -250,6 +269,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     closeAuth,
     signIn,
     signUp,
+    isUploadingAvatar,
+    changeAvatar,
     logout,
     retrySession,
   }

@@ -16,6 +16,7 @@ export interface UploadAvatarResponse {
   imageUrl: string
 }
 
+// 个人中心数据响应
 export interface MeDetailResponse {
   username: string
   email: string
@@ -25,4 +26,21 @@ export interface MeDetailResponse {
   likes: number
   followers: number
   followings: number
+}
+
+// 用户查询数据响应
+export interface UserDetailResponse {
+  username: string
+  nickname: string | null
+  bio: string | null
+  followers: number
+  followings: number
+  isFollowing: boolean | null
+}
+
+// 关注/取关数据响应
+export type FollowActionResponse = {
+  followingId: number
+  followerId: number
+  action: string
 }

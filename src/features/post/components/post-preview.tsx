@@ -6,7 +6,7 @@ import TextPreview from '@/components/ui/text-preview'
 import UserTag from '@/components/ui/user-tag'
 import { HTTP_CONFIG } from '@/config/http'
 import { useRequireAuth } from '@/features/auth/hooks/use-auth'
-import { DEFAULT_AVATAR_URL } from '@/features/auth/lib/avatar'
+import { getAvatarImageUrl } from '@/features/auth/lib/avatar'
 import type { UserResponse } from '@/types/user'
 import type { PostPreviewData } from '@/types/post'
 import { HeartOutlined, HeartFilled } from '@ant-design/icons'
@@ -47,8 +47,7 @@ export default function PostPreview({
   const previewContent = Array.from(title || content || '')
     .slice(0, PREVIEW_CONTENT_MAX_LENGTH)
     .join('')
-  // 已加载的作者没有头像时，复用项目默认头像。
-  const avatar = data ? data.avatar?.trim() || DEFAULT_AVATAR_URL : undefined
+  const avatar = data ? getAvatarImageUrl(data.avatar) : undefined
   const nickname = data?.nickname?.trim() || username?.trim()
   const canOpenPost = typeof postId === 'number' && postId > 0
   const likeSourceKey = `${postId ?? 'draft'}:${isLiked}:${likeCount}`

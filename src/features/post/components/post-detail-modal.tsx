@@ -6,13 +6,13 @@ import {
   HeartFilled,
   StarOutlined,
   StarFilled,
-  CommentOutlined,
 } from '@ant-design/icons'
+import Comments from '@/components/ui/comments'
 import TextPreview from '@/components/ui/text-preview'
 import UserTag from '@/components/ui/user-tag'
 import { HTTP_CONFIG } from '@/config/http'
 import { useRequireAuth } from '@/features/auth/hooks/use-auth'
-import { DEFAULT_AVATAR_URL } from '@/features/auth/lib/avatar'
+import { getAvatarImageUrl } from '@/features/auth/lib/avatar'
 import type { PostDetailResponse, PostImageResponse } from '@/types/post'
 import { savePost, postSaveCancel } from '@/api/post'
 
@@ -121,14 +121,11 @@ function PostDetailContent({
     saveCount,
     postId,
   } = postData
-  const avatarUrl = avatar?.trim()
   const userInfo = {
     id: userId,
     username,
     nickname: nickname?.trim() || username,
-    avatarUrl: avatarUrl?.startsWith('/user/')
-      ? `${HTTP_CONFIG.baseURL}${avatarUrl}`
-      : avatarUrl || DEFAULT_AVATAR_URL,
+    avatarUrl: getAvatarImageUrl(avatar),
   }
   const post = {
     title,
@@ -210,7 +207,48 @@ function PostDetailContent({
           <UserTag user={userInfo} className="min-w-0" />
         </div>
 
-        <div className="flex min-h-0 flex-1 flex-col overflow-y-auto overscroll-contain px-6">
+        <Comments
+          postId={postId}
+          postAuthorId={userId}
+          actions={
+            <>
+              <button
+                type="button"
+                disabled={like.updating}
+                aria-label={like.isLiked ? '取消点赞' : '点赞'}
+                aria-pressed={like.isLiked}
+                className="flex min-h-0 shrink-0 items-center gap-1 rounded-none bg-transparent p-0 text-inherit"
+                onClick={like.onToggle}
+              >
+                {like.isLiked ? (
+                  <HeartFilled className="text-xl" style={{ color: '#ff2442' }} />
+                ) : (
+                  <HeartOutlined className="text-xl" />
+                )}
+                <span>{like.likeCount}</span>
+              </button>
+              <button
+                type="button"
+                aria-label={isSave ? '取消收藏' : '收藏'}
+                aria-pressed={isSave}
+                className="flex min-h-0 shrink-0 items-center gap-1 rounded-none bg-transparent p-0 text-inherit"
+                onClick={async () => {
+                  if (!requireAuth()) return
+                  if (isSave) await postSaveCancel(postId)
+                  else await savePost(postId)
+                  setIsSave((prev) => !prev)
+                }}
+              >
+                {isSave ? (
+                  <StarFilled className="text-xl" style={{ color: '#FFC53D' }} />
+                ) : (
+                  <StarOutlined className="text-xl" />
+                )}
+                <span>{displaySaveCount}</span>
+              </button>
+            </>
+          }
+        >
           <div className="shrink-0 border-b border-neutral-200 pt-4 pb-6">
             <h2 className="m-0 mb-3 text-xl leading-relaxed font-semibold">
               {post.title}
@@ -228,55 +266,7 @@ function PostDetailContent({
             </time>
           </div>
 
-          {/* 后续在这里放评论组件 */}
-          <div className="flex min-h-37.5 flex-1 items-center justify-center text-sm text-neutral-400">
-            评论区占位
-          </div>
-        </div>
-
-        {/* 底部操作区，暂时只做展示 */}
-        <div className="flex shrink-0 items-center gap-4 border-t border-neutral-200 px-5 py-4 text-sm">
-          <div className="min-w-0 flex-1 rounded-full bg-neutral-100 px-3 py-2 text-neutral-500">
-            说点什么…
-          </div>
-          <button
-            type="button"
-            disabled={like.updating}
-            aria-label={like.isLiked ? '取消点赞' : '点赞'}
-            aria-pressed={like.isLiked}
-            className="flex min-h-0 shrink-0 items-center gap-1 rounded-none bg-transparent p-0 text-inherit"
-            onClick={like.onToggle}
-          >
-            {like.isLiked ? (
-              <HeartFilled className="text-xl" style={{ color: '#ff2442' }} />
-            ) : (
-              <HeartOutlined className="text-xl" />
-            )}
-            <span>{like.likeCount}</span>
-          </button>
-          <button
-            type="button"
-            aria-label={isSave ? '取消收藏' : '收藏'}
-            aria-pressed={isSave}
-            className="flex min-h-0 shrink-0 items-center gap-1 rounded-none bg-transparent p-0 text-inherit"
-            onClick={async () => {
-              if (!requireAuth()) return
-              isSave ? await postSaveCancel(postId) : await savePost(postId)
-              setIsSave((prev) => !prev)
-            }}
-          >
-            {isSave ? (
-              <StarFilled className="text-xl" style={{ color: '#FFC53D' }} />
-            ) : (
-              <StarOutlined className="text-xl" />
-            )}
-            <span>{displaySaveCount}</span>
-          </button>
-          <div className="flex items-center gap-1">
-            <CommentOutlined className="text-xl" />
-            <span>0</span>
-          </div>
-        </div>
+        </Comments>
       </div>
     </>
   )

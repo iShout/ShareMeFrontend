@@ -2,7 +2,7 @@
 
 import Link from 'next/link'
 import { usePathname, useRouter } from 'next/navigation'
-import { useEffect, type ReactNode } from 'react'
+import { useEffect, useRef, type ReactNode } from 'react'
 import { useAuth } from '@/features/auth/hooks/use-auth'
 import { AuthSessionStatus } from '@/features/auth/types'
 import { BrandLogo } from '@/components/ui/brand-logo'
@@ -11,31 +11,37 @@ import { BusinessNav } from './business-nav'
 export function BusinessLayout({ children }: { children: ReactNode }) {
   const pathname = usePathname()
   const router = useRouter()
-  const { session, openAuth } = useAuth()
+  const { session, openAuth, logout } = useAuth()
+  const skipPublishLogin = useRef(false)
   const isPublishRoute =
     pathname === '/post/new' || pathname.startsWith('/post/new/')
   const blocked =
     isPublishRoute && session.status !== AuthSessionStatus.Authenticated
 
   useEffect(() => {
+    if (!isPublishRoute) skipPublishLogin.current = false
     if (!blocked || session.status === AuthSessionStatus.Loading) return
 
     // 处理直接访问或刷新；不记录原路由，登录后也不自动返回。
     router.replace('/post')
-    openAuth('login')
-  }, [blocked, session.status, router, openAuth])
+    if (!skipPublishLogin.current) openAuth('login')
+  }, [blocked, isPublishRoute, session.status, router, openAuth])
+
+  function handleLogout() {
+    skipPublishLogin.current = isPublishRoute
+    logout()
+    if (pathname === '/user') router.replace('/post')
+  }
 
   return (
-    <div className="flex h-screen">
-      <header className="app-header w-60">
+    <div className="flex min-h-dvh">
+      <header className="app-header sticky top-0 h-dvh w-60 shrink-0 self-start overflow-y-auto">
         <Link className="brand mb-12" href="/post" aria-label="ShareMe 首页">
           <BrandLogo alt="" />
         </Link>
-        <div className="w-full flex-1">
-          <BusinessNav />
-        </div>
+        <BusinessNav onLogout={handleLogout} />
       </header>
-      <main className="flex-1 self-stretch bg-white p-10">
+      <main className="min-w-0 flex-1 bg-white p-10">
         {blocked ? null : children}
       </main>
     </div>

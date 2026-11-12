@@ -1,7 +1,8 @@
 import PostDetailModal from '../components/post-detail-modal'
 import type { PostLikeControls } from '../components/post-detail-modal'
 import { useRef, useState } from 'react'
-import { getPostDetail, listPostImages } from '@/api/post'
+import { getPostDetail, listPostImages, recordPostView } from '@/api/post'
+import { getAccessToken } from '@/lib/auth/token'
 import type { PostDetailResponse, PostImageResponse } from '@/types/post'
 
 export default function usePostDetail(postId: string, like: PostLikeControls) {
@@ -13,6 +14,7 @@ export default function usePostDetail(postId: string, like: PostLikeControls) {
   const requestId = useRef(0)
   const openPostDetail = (onLoaded: (post: PostDetailResponse) => void) => {
     const id = ++requestId.current
+    const token = getAccessToken()
     setDetail(null)
     setVisible(true)
     Promise.all([getPostDetail(postId), listPostImages(postId)])
@@ -20,6 +22,9 @@ export default function usePostDetail(postId: string, like: PostLikeControls) {
         if (id !== requestId.current) return
         setDetail({ postData, images })
         onLoaded(postData)
+        if (postData && token && token === getAccessToken()) {
+          void recordPostView(postId).catch(() => {})
+        }
       })
       .catch(() => {
         if (id === requestId.current) setVisible(false)
@@ -29,7 +34,10 @@ export default function usePostDetail(postId: string, like: PostLikeControls) {
   const modal = (
     <PostDetailModal
       open={modalVisible}
-      onClose={() => setVisible(false)}
+      onClose={() => {
+        requestId.current += 1
+        setVisible(false)
+      }}
       postData={detail?.postData ?? null}
       images={detail?.images ?? []}
       like={like}
