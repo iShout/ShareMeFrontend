@@ -9,8 +9,13 @@ import type {
   PostImageResponse,
   SyncPostImagesRequest,
   CreatePostResponse,
-  CreatePostRequest
+  CreatePostRequest,
+  PostPreviewData,
+  PostDetailResponse,
+  postSaveOrLikeResponse,
 } from '@/types/post'
+
+import type { PageRequest, PageResponse } from '@/types/common'
 
 export const getCategories = (options?: RequestOptions) =>
   httpRequest<CategoryResponse[]>('/categories', undefined, options)
@@ -57,10 +62,40 @@ export const downloadPostImage = (
   options?: RequestOptions,
 ) => httpDownload(`/posts/${postId}/images/${imageId}`, undefined, options)
 
-
 // 创建新帖子
 export const createNewPost = (data: CreatePostRequest) =>
   httpRequest<CreatePostResponse>('/posts/new', data, {
     method: 'POST',
   })
 
+// 分页查询帖子
+export const getPostsList = (data: PageRequest & { userId?: number }) => {
+  return httpRequest<PageResponse<PostPreviewData>>('/posts/list', data, {
+    method: 'POST',
+  })
+}
+
+// 查询帖子详情
+export const getPostDetail = (postId: string | number) => {
+  return httpRequest<PostDetailResponse>(`/posts/${postId}/detail`)
+}
+
+//点赞帖子
+export const likePost = (postId: string | number) => {
+  return httpRequest<postSaveOrLikeResponse>(`/posts/${postId}/like`)
+}
+
+//收藏帖子
+export const savePost = (postId: string | number) => {
+  return httpRequest<postSaveOrLikeResponse>(`/posts/${postId}/save`)
+}
+
+//取消点赞
+export const postLikeCancel = (postId: string | number) => {
+  return httpRequest<void>(`/posts/${postId}/like/cancel`)
+}
+
+//取消收藏
+export const postSaveCancel = (postId: string | number) => {
+  return httpRequest<void>(`/posts/${postId}/save/cancel`)
+}

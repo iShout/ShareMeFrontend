@@ -1,5 +1,6 @@
 "use client"
 import { AuthContext } from "../context/auth-context"
+import { AuthSessionStatus } from "../types"
 import { useContext } from "react"
 
 export function useAuth(){
@@ -10,4 +11,15 @@ export function useAuth(){
   }
 
   return context
+}
+
+export function useRequireAuth() {
+  const { session, openAuth } = useAuth()
+
+  return () => {
+    if (session.status === AuthSessionStatus.Authenticated) return true
+
+    openAuth("login")
+    return false
+  }
 }

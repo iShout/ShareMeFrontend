@@ -46,3 +46,29 @@ export interface CreatePostRequest {
   title: string
   content: string
 }
+
+// post详情的响应
+export type PostDetailResponse = {
+  postId: number
+  title: string
+  content: string
+  createdAt: string
+
+  userId: number
+  nickname: string
+  username: string
+  avatar: string | null
+
+  isLiked: boolean
+  likeCount: number
+  isSaved: boolean
+  saveCount: number
+}
+
+// post点赞或收藏的响应
+
+export type postSaveOrLikeResponse = {
+  postId: number
+  userId: number
+  createdAt: string
+}
