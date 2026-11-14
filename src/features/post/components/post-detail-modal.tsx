@@ -54,7 +54,7 @@ export default function PostDetailModal({
       className="max-w-[calc(100vw-32px)] pb-0 max-[680px]:w-[calc(100vw-24px)]! max-[680px]:max-w-[calc(100vw-24px)] focus-visible:outline-none"
       classNames={{
         container:
-          'overflow-hidden rounded-[20px] bg-white p-0 text-neutral-900',
+          'overflow-hidden rounded-[20px] p-0 text-foreground',
         body: 'p-0',
         close: 'text-neutral-500 hover:text-neutral-900',
       }}
@@ -145,7 +145,7 @@ function PostDetailContent({
     <>
       {/* 左侧多图：箭头、指示点、拖动和触摸滑动均可切换。 */}
       <div
-        className="relative h-full min-w-0 flex-1 bg-white max-[680px]:h-[44%] max-[680px]:flex-none"
+        className="relative h-full min-w-0 flex-1 bg-surface max-[680px]:h-[44%] max-[680px]:flex-none"
         role="region"
         aria-label={images.length ? '帖子图片' : '帖子封面'}
         aria-roledescription={hasMultipleImages ? '轮播图' : undefined}

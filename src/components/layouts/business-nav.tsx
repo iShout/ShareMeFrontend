@@ -4,6 +4,7 @@ import Link from 'next/link'
 import Image from 'next/image'
 import { usePathname } from 'next/navigation'
 import { Button } from 'antd'
+import { DeepSeekFilled } from '@ant-design/icons'
 import { useAuth } from '@/features/auth/hooks/use-auth'
 import { AuthSessionStatus } from '@/features/auth/types'
 import { DiscoverIcon } from '@/components/icons/discover-icon'
@@ -18,6 +19,7 @@ export function BusinessNav({ onLogout }: { onLogout: () => void }) {
   const navList = [
     { href: '/post', label: '发现', icon: DiscoverIcon },
     { href: '/post/new', label: '发布', icon: PublishIcon },
+    { href: '/ai-chat', label: 'AI', icon: DeepSeekFilled },
   ]
   if (isAuthenticated) {
     navList.push({
@@ -45,7 +47,7 @@ export function BusinessNav({ onLogout }: { onLogout: () => void }) {
               openAuth('login')
             }
           }}
-          className="flex items-center gap-4 rounded-2xl px-4 py-4 text-4 text-foreground hover:bg-primary-hover hover:no-underline aria-[current=page]:bg-primary-hover aria-[current=page]:text-primary"
+          className="flex items-center gap-4 rounded-2xl px-4 py-4 text-4 text-foreground hover:bg-navigation-hover hover:no-underline aria-[current=page]:bg-primary-hover aria-[current=page]:text-accent"
           aria-current={
             pathname === href ||
             (pathname.startsWith(`${href}/`) &&
@@ -67,7 +69,7 @@ export function BusinessNav({ onLogout }: { onLogout: () => void }) {
               className="size-6 shrink-0 rounded-full object-cover"
             />
           ) : (
-            <Icon className="size-5 shrink-0" />
+            <Icon aria-hidden="true" className="size-5 shrink-0 [&>svg]:size-full" />
           )}
           <span>{label}</span>
         </Link>
@@ -76,7 +78,7 @@ export function BusinessNav({ onLogout }: { onLogout: () => void }) {
         <Button
           type="primary"
           size="large"
-          className="mt-auto w-full rounded-3xl bg-primary"
+          className="mt-auto w-full rounded-3xl"
           onClick={isAuthenticated ? onLogout : () => openAuth('login')}
         >
           {isAuthenticated ? '退出账号' : '登录'}

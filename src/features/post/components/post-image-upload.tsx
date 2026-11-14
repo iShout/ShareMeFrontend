@@ -64,7 +64,7 @@ export default function PostImageUpload({
   }
 
   return (
-    <div className="mb-6 rounded-2xl bg-neutral-50 p-5">
+    <div className="mb-6 rounded-2xl bg-navigation p-5">
       <div className="mb-4 flex items-center justify-between gap-3">
         <span className="text-sm font-medium">图片</span>
         <span className="text-xs text-neutral-500">

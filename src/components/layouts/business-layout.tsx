@@ -13,6 +13,7 @@ export function BusinessLayout({ children }: { children: ReactNode }) {
   const router = useRouter()
   const { session, openAuth, logout } = useAuth()
   const skipPublishLogin = useRef(false)
+  const isChatRoute = pathname === '/ai-chat' || pathname.startsWith('/ai-chat/')
   const isPublishRoute =
     pathname === '/post/new' || pathname.startsWith('/post/new/')
   const blocked =
@@ -41,7 +42,7 @@ export function BusinessLayout({ children }: { children: ReactNode }) {
         </Link>
         <BusinessNav onLogout={handleLogout} />
       </header>
-      <main className="min-w-0 flex-1 bg-white p-10">
+      <main data-chat={isChatRoute} className="min-w-0 flex-1 border-s border-divider bg-background p-10 data-[chat=true]:p-0">
         {blocked ? null : children}
       </main>
     </div>

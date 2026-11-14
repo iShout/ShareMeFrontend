@@ -1,4 +1,4 @@
-/* 小红书单列表单结构 + ShareMe Figma 的白底、珊瑚红和柔和灰色。 */
+/* 认证弹窗的单列表单布局。 */
 .shareme-auth-root .ant-modal {
   max-width: calc(100vw - 32px);
   padding-bottom: 0;
@@ -36,7 +36,7 @@
 .shareme-auth-close {
   top: 18px;
   inset-inline-end: 18px;
-  color: #767a7d;
+  color: var(--muted);
 }
 
 .shareme-auth-form .ant-form-item {
@@ -84,13 +84,13 @@
 .shareme-auth-switchButton {
   height: 32px;
   padding: 0 8px;
-  color: #767a7d;
+  color: var(--muted);
   font-size: 14px;
   font-weight: 400;
 }
 
 .shareme-auth-switchButton:not(:disabled):hover {
-  color: #da4f49;
+  color: var(--accent);
 }
 
 .shareme-auth-notice {

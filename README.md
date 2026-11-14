@@ -73,22 +73,24 @@ import { BrandLogo } from "@/components/ui/brand-logo";
 
 业务导航栏已使用该组件。也可以直接通过 `next/image` 的 `src="/brand/shareme-logo.svg"` 引用素材，不需要额外 SVG loader。
 
-Tailwind v4 颜色集中定义在 `src/app/globals.css` 的 `@theme inline`，使用语义类名即可：
+全站色值定义在 `src/config/antd-theme.ts`，Ant Design 和 `src/app/site.css` 中的 Tailwind 语义类共用这套颜色：
 
 | 名称 | 值 | 常用类名 |
 | --- | --- | --- |
-| 主色 | `#DA4F49` | `bg-primary` / `text-primary` / `border-primary` |
-| 主色 hover 背景 | `#FFF1EE` | `hover:bg-primary-hover` |
-| 蓝色副色 | `#1D4ED8` | `bg-secondary` / `text-secondary` |
+| 页面背景 | `#FFFCF8` | `bg-background` |
+| 导航背景 | `#F8F6F3` | `bg-navigation` |
+| 选中背景 | `#F7E6E1` | `bg-primary-hover` |
+| 主色 | `#B7453D` | `bg-primary` / `text-primary` / `border-primary` |
+| 选中文字 | `#9F3731` | `text-accent` |
 | 正文 | `#24282B` | `text-foreground` |
-| 辅助文字 | `#767A7D` | `text-muted` |
-| 输入框背景 | `#F7F8F8` | `bg-input` |
+| 辅助文字 | `#6E665F` | `text-muted` |
+| 控件表面 | `#FFFFFF` | `bg-surface` |
 
 ```tsx
 <button className="border border-primary bg-primary text-white transition-colors hover:bg-primary-hover hover:text-primary">
   发布分享
 </button>
-<input className="bg-input text-foreground placeholder:text-muted" placeholder="写下你的想法" />
+<input className="bg-surface text-foreground placeholder:text-muted" placeholder="写下你的想法" />
 ```
 
 浅色 hover 背景搭配主色文字；`hover:bg-primary-hover` 是需要时显式添加的状态类，不会自动改变所有主色元素。以上变量也可用于 `ring-primary`、`fill-primary` 等颜色工具类。详见 [Tailwind 主题变量](https://tailwindcss.com/docs/theme) 与 [品牌素材说明](public/brand/README.md)。

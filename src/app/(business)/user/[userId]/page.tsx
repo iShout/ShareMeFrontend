@@ -3,7 +3,7 @@
 import { use, useCallback, useEffect, useState } from 'react'
 import { notFound } from 'next/navigation'
 import { CheckOutlined } from '@ant-design/icons'
-import { Button, ConfigProvider, Image } from 'antd'
+import { Button, Image } from 'antd'
 import { getPostsList } from '@/api/post'
 import { getUserDetail } from '@/api/user'
 import { useAuth, useRequireAuth } from '@/features/auth/hooks/use-auth'
@@ -126,19 +126,17 @@ function PublicUserProfile({ userId }: { userId: number }) {
               {name}
             </h1>
             {showFollow && (
-              <ConfigProvider theme={{ token: { colorPrimary: '#da4f49' } }}>
-                <Button
-                  type="primary"
-                  shape="round"
-                  size="large"
-                  ghost={isFollowing}
-                  icon={isFollowing ? <CheckOutlined /> : undefined}
-                  className="w-28 shrink-0"
-                  onClick={toggleFollow}
-                >
-                  {isFollowing ? '已关注' : '关注'}
-                </Button>
-              </ConfigProvider>
+              <Button
+                type="primary"
+                shape="round"
+                size="large"
+                ghost={isFollowing}
+                icon={isFollowing ? <CheckOutlined /> : undefined}
+                className="w-28 shrink-0"
+                onClick={toggleFollow}
+              >
+                {isFollowing ? '已关注' : '关注'}
+              </Button>
             )}
           </div>
           <p className="text-[13px]">用户名：{profile?.username || '—'}</p>

@@ -188,7 +188,7 @@ export default function PostCreateForm() {
   }
 
   return (
-    <div className="mx-auto grid w-full max-w-6xl grid-cols-1 items-start gap-8 bg-white xl:grid-cols-[minmax(0,1fr)_320px]">
+    <div className="mx-auto grid w-full max-w-6xl grid-cols-1 items-start gap-8 xl:grid-cols-[minmax(0,1fr)_320px]">
       {/* 左侧：帖子编辑。图片单独管理，文字和标签交给 Form。 */}
       <section className="min-w-0" aria-label="发布帖子">
         <Form<PostFormValues>
@@ -210,7 +210,7 @@ export default function PostCreateForm() {
               disabled={isPublishing || createdPostId !== null}
               aria-label="帖子分类"
               aria-busy={categoryState === 'loading'}
-              className="flex min-h-10 flex-wrap items-center gap-2 bg-white"
+              className="flex min-h-10 flex-wrap items-center gap-2"
             >
               {categoryState === 'loading' && (
                 <span role="status" className="text-sm text-neutral-400">
@@ -240,8 +240,8 @@ export default function PostCreateForm() {
                     value={category.id}
                     className={`inline-flex! h-10! items-center! justify-center! rounded-full! border-0! px-5! text-center! text-base! leading-none! shadow-none! before:hidden! ${
                       categoryId === category.id
-                        ? 'bg-primary-hover! font-semibold text-primary!'
-                        : 'bg-white! text-neutral-600! hover:text-primary!'
+                        ? 'bg-primary-hover! font-semibold text-accent!'
+                        : 'bg-surface! text-muted! hover:text-accent!'
                     }`}
                   >
                     {category.name}
@@ -303,11 +303,11 @@ export default function PostCreateForm() {
 
       {/* 右侧：实时预览当前文字和首张图片。 */}
       <aside className="min-w-0 p-5 xl:sticky xl:top-10">
-        <div className="mx-auto w-full max-w-70 rounded-2xl bg-neutral-50">
+        <div className="mx-auto w-full max-w-70 rounded-2xl bg-navigation">
           <PostPreview postData={previewData} />
         </div>
 
-        <div className="mt-6 flex flex-col gap-3 border-t border-neutral-200 pt-5">
+        <div className="mt-6 flex flex-col gap-3 border-t border-divider pt-5">
           <Button
             type="primary"
             className="bg-primary"
