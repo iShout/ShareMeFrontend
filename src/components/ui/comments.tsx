@@ -118,6 +118,7 @@ export default function Comments({ postId, postAuthorId, children, actions }: Co
   }
 
   const commentPage = current?.data
+  const hasDraft = draft.trim().length > 0
 
   return (
     <>
@@ -179,7 +180,7 @@ export default function Comments({ postId, postAuthorId, children, actions }: Co
         </Flex>
       </Flex>
 
-      <Flex vertical gap={6} className="shrink-0 border-t border-neutral-200 px-5 py-3">
+      <Flex vertical gap={6} className="shrink-0 px-5 py-3">
         {replyTarget && (
           <Flex align="center" gap={4}>
             <Typography.Text type="secondary" ellipsis>回复 @{replyTarget.name}</Typography.Text>
@@ -194,27 +195,34 @@ export default function Comments({ postId, postAuthorId, children, actions }: Co
           </Flex>
         )}
         <Flex align="center" gap={12} wrap>
-          <Flex component="form" flex={1} align="center" gap={6} className="min-w-28" onSubmit={sendComment}>
+          <Flex component="form" flex={1} align="center" className="min-w-28" onSubmit={sendComment}>
             <Input
               ref={input}
               value={draft}
               disabled={sending}
               aria-label={replyTarget ? '回复内容' : '评论内容'}
               placeholder={replyTarget ? '写下你的回复…' : '说点什么…'}
-              variant="filled"
-              className="min-w-0 rounded-full"
+              size="large"
+              variant="outlined"
+              className="min-w-0 flex-1 rounded-full bg-transparent px-4"
               onChange={(event) => setDraft(event.target.value)}
             />
-            {draft.trim() && (
+            <div
+              data-visible={hasDraft}
+              inert={!hasDraft}
+              className="group -my-1 w-0 shrink-0 overflow-clip py-1 transition-[width] duration-220 ease-out data-[visible=true]:w-12 motion-reduce:transition-none"
+            >
               <Button
                 type="primary"
+                size="large"
                 shape="circle"
                 htmlType="submit"
                 icon={<SendOutlined />}
                 aria-label={replyTarget ? '发送回复' : '发送评论'}
                 loading={sending}
+                className="ml-1 translate-x-2 scale-75 opacity-0 transition-[translate,scale,opacity] duration-220 ease-[cubic-bezier(0.2,1.45,0.5,1)] group-data-[visible=true]:translate-x-0 group-data-[visible=true]:scale-100 group-data-[visible=true]:opacity-100 motion-reduce:transition-none"
               />
-            )}
+            </div>
           </Flex>
           {actions}
           {commentPage && (

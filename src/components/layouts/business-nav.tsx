@@ -39,10 +39,7 @@ export function BusinessNav({ onLogout }: { onLogout: () => void }) {
           key={href}
           href={href}
           onNavigate={(event) => {
-            if (
-              href === '/post/new' &&
-              !isAuthenticated
-            ) {
+            if (!isAuthenticated && (href === '/post/new' || href === '/ai-chat')) {
               event.preventDefault()
               openAuth('login')
             }

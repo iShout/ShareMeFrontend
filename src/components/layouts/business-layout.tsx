@@ -12,24 +12,24 @@ export function BusinessLayout({ children }: { children: ReactNode }) {
   const pathname = usePathname()
   const router = useRouter()
   const { session, openAuth, logout } = useAuth()
-  const skipPublishLogin = useRef(false)
+  const skipLoginAfterLogout = useRef(false)
   const isChatRoute = pathname === '/ai-chat' || pathname.startsWith('/ai-chat/')
   const isPublishRoute =
     pathname === '/post/new' || pathname.startsWith('/post/new/')
-  const blocked =
-    isPublishRoute && session.status !== AuthSessionStatus.Authenticated
+  const requiresAuth = isPublishRoute || isChatRoute
+  const blocked = requiresAuth && session.status !== AuthSessionStatus.Authenticated
 
   useEffect(() => {
-    if (!isPublishRoute) skipPublishLogin.current = false
+    if (!requiresAuth) skipLoginAfterLogout.current = false
     if (!blocked || session.status === AuthSessionStatus.Loading) return
 
     // 处理直接访问或刷新；不记录原路由，登录后也不自动返回。
     router.replace('/post')
-    if (!skipPublishLogin.current) openAuth('login')
-  }, [blocked, isPublishRoute, session.status, router, openAuth])
+    if (!skipLoginAfterLogout.current) openAuth('login')
+  }, [blocked, requiresAuth, session.status, router, openAuth])
 
   function handleLogout() {
-    skipPublishLogin.current = isPublishRoute
+    skipLoginAfterLogout.current = requiresAuth
     logout()
     if (pathname === '/user') router.replace('/post')
   }

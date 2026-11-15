@@ -17,12 +17,19 @@
     "@dnd-kit/core": "^6.3.1",
     "@dnd-kit/sortable": "^10.0.0",
     "@dnd-kit/utilities": "^3.2.2",
+    "@langchain/core": "^1.4.1",
+    "@langchain/deepseek": "^1.1.25",
+    "@langchain/langgraph": "^1.7.4",
+    "@langchain/openai": "^1.8.4",
     "antd": "^6.6.8",
     "axios": "^1.21.0",
     "dayjs": "^1.11.23",
     "next": "16.4.4",
     "react": "19.3.0",
-    "react-dom": "19.3.0"
+    "react-dom": "19.3.0",
+    "react-markdown": "^10.1.0",
+    "remark-gfm": "^4.0.1",
+    "zod": "^4.6.7"
   },
   "devDependencies": {
     "@tailwindcss/turbopack": "^4",
