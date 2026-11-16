@@ -1,0 +1,55 @@
+import { getAccessToken } from '@/lib/auth/token'
+import type { AgentStreamEvent } from '@/types/aiChat'
+
+export async function streamAgent(
+  conversationId: string,
+  query: string,
+  onDelta: (text: string) => void,
+  signal: AbortSignal,
+) {
+  const token = getAccessToken()
+  if (!token) throw new Error('请先登录')
+
+  const response = await fetch(`/ai-chat/${encodeURIComponent(conversationId)}/messages`, {
+    method: 'POST',
+    headers: {
+      Authorization: `Bearer ${token}`,
+      'Content-Type': 'application/json',
+    },
+    body: JSON.stringify({ query }),
+    signal,
+  })
+
+  if (!response.ok || !response.body) {
+    throw new Error(`AI 对话请求失败（${response.status}）`)
+  }
+
+  // 流式解码会保留跨网络块的 UTF-8 字节，中文被分块时也能还原。
+  const reader = response.body.pipeThrough(new TextDecoderStream()).getReader()
+  let buffer = ''
+
+  try {
+    while (true) {
+      const { done, value } = await reader.read()
+      if (done) break
+
+      // 网络分块可能截断一行，也可能一次包含多行。
+      const lines = (buffer + value).split('\n')
+      buffer = lines.pop() ?? ''
+
+      for (const line of lines) {
+        const event: AgentStreamEvent = JSON.parse(line)
+
+        if (event.type === 'done') return
+        if (event.type === 'error') throw new Error('AI 回复生成失败')
+        if (event.type === 'delta') onDelta(event.text)
+      }
+    }
+
+    // 收到 done 事件才算生成完成，直接读到流末尾视为中断。
+    throw new Error('AI 回复流提前结束')
+  } finally {
+    await reader.cancel().catch(() => {})
+    reader.releaseLock()
+  }
+}

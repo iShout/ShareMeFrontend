@@ -1,14 +1,20 @@
-'use client'
-
 import { ArrowUpOutlined, FileTextOutlined, PlusOutlined } from '@ant-design/icons'
 import { Button, Input, Popover } from 'antd'
 import { useLayoutEffect, useState } from 'react'
 
-export function ChatInput({ variant = 'conversation' }: { variant?: 'welcome' | 'conversation' }) {
+export function ChatInput({
+  variant = 'conversation',
+  sending = false,
+  onSend,
+}: {
+  variant?: 'welcome' | 'conversation'
+  sending?: boolean
+  onSend?: (text: string) => void
+}) {
   const [draft, setDraft] = useState('')
   const [popoverOpen, setPopoverOpen] = useState(false)
   const [popoverKey, setPopoverKey] = useState(0)
-  const canSend = draft.trim().length > 0
+  const canSend = !sending && draft.trim().length > 0
   const minRows = variant === 'welcome' ? 3 : 1
 
   useLayoutEffect(() => {
@@ -22,6 +28,7 @@ export function ChatInput({ variant = 'conversation' }: { variant?: 'welcome' | 
   function sendMessage() {
     if (!canSend) return
 
+    onSend?.(draft)
     setDraft('')
   }
 

@@ -17,12 +17,13 @@ export const createAgent = () => {
 
   const toolNode = new ToolNode(tools)
   const callModel = async (state: typeof MessagesAnnotation.State) => {
+    // 图使用 messages 模式时会转发模型片段，节点仍需把完整回复写回状态。
     const response = await modelWithTools.invoke([
       new SystemMessage(systemPrompt),
       ...state.messages,
     ])
 
-    return { message: [response] }
+    return { messages: [response] }
   }
 
   // model调用后，走向哪个节点？
@@ -34,7 +35,7 @@ export const createAgent = () => {
     if (
       lastMessage &&
       AIMessage.isInstance(lastMessage) &&
-      lastMessage.tool_calls?.length! > 1
+      lastMessage.tool_calls?.length! > 0
     )
       return 'tools'
 

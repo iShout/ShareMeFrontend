@@ -2,10 +2,8 @@
 
 import { SearchOutlined } from '@ant-design/icons'
 import { Button, Input } from 'antd'
-import Link from 'next/link'
 import { useRouter, useSelectedLayoutSegment } from 'next/navigation'
 import { Suspense, useId, useState, type ReactNode } from 'react'
-import { sampleConversations } from '../sample-conversations'
 
 function ChatIcon({ name }: { name: 'new-conversation' | 'sidebar-open' | 'sidebar-close' }) {
   return (
@@ -17,35 +15,13 @@ function ChatIcon({ name }: { name: 'new-conversation' | 'sidebar-open' | 'sideb
   )
 }
 
-function ConversationHistory() {
-  const conversationId = useSelectedLayoutSegment()
-
-  return (
-    <nav aria-label="对话历史" className="flex flex-col items-stretch gap-1">
-      {sampleConversations.map(({ id, title }) => (
-        <Link
-          key={id}
-          href={`/ai-chat/${id}`}
-          title={title}
-          aria-current={id === conversationId ? 'page' : undefined}
-          className="truncate rounded-lg px-3 py-2.5 text-sm text-foreground hover:bg-navigation-hover hover:no-underline aria-[current=page]:bg-primary-hover aria-[current=page]:font-medium aria-[current=page]:text-accent"
-        >
-          {title}
-        </Link>
-      ))}
-    </nav>
-  )
-}
-
 function ConversationTitle() {
   const conversationId = useSelectedLayoutSegment()
   if (conversationId === null) return null
 
-  const title = sampleConversations.find(({ id }) => id === conversationId)?.title ?? '新对话'
-
   return (
-    <h1 id="ai-chat-title" className="m-0 truncate text-center text-lg font-semibold" title={title}>
-      {title}
+    <h1 id="ai-chat-title" className="m-0 truncate text-center text-lg font-semibold">
+      新对话
     </h1>
   )
 }
@@ -87,11 +63,6 @@ export function AiChatLayout({ children }: { children: ReactNode }) {
           >
             新对话
           </Button>
-          <div className="mt-3 border-t border-divider pt-3">
-            <Suspense fallback={null}>
-              <ConversationHistory />
-            </Suspense>
-          </div>
         </div>
       </aside>
 

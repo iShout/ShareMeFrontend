@@ -5,7 +5,7 @@ import {
   BaseMessage,
 } from '@langchain/core/messages'
 import { agentCheckpointer } from './memory'
-import { message } from 'antd'
+import type { Message } from '@/types/aiChat'
 
 type AgentTraceEntry =
   | {
@@ -20,7 +20,11 @@ type AgentTraceEntry =
       content: ToolMessage['content']
     }
 
-async function runCashierAgent(query: string, threadId: string) {
+export async function runAgent(
+  query: string,
+  threadId: string,
+  { onDelta, signal }: { onDelta?: (text: string) => void; signal?: AbortSignal } = {},
+) {
   const normalizedQuery = query.trim()
   const normalizedThreadId = threadId.trim()
 
@@ -32,30 +36,35 @@ async function runCashierAgent(query: string, threadId: string) {
     throw new Error('当前对话缺少会话标识。')
   }
 
-  const trace: AgentTraceEntry[] = []
-
   // 真正提问时才加载模型和知识工具，历史读取与清空只依赖 Checkpointer。
-  const { createAgent } = await import('./agent.js')
+  const { createAgent } = await import('./agent')
   const agent = createAgent()
 
   const config = {
-    configurable: {
-      thread_id: normalizedThreadId,
-    },
+    configurable: { thread_id: normalizedThreadId },
     recursionLimit: 8,
   }
+  const previousMessages = (await agent.getState(config)).values.messages ?? []
 
-  const previousStates = await agent.getState(config)
-  const previousMessages = previousStates.values.messages
-    ? previousStates.values.messages
-    : []
-
-  const result = await agent.invoke(
-    { messages: new HumanMessage(normalizedQuery) },
-    config,
+  const messages = await agent.stream(
+    { messages: [new HumanMessage(normalizedQuery)] },
+    { ...config, streamMode: 'messages', signal },
   )
 
-  const currentMessages = result.messages.slice(previousMessages.length)
+  for await (const [message, metadata] of messages) {
+    signal?.throwIfAborted()
+    // 界面只接收模型节点生成的 AI 正文片段。
+    if (metadata.langgraph_node !== 'model' || !AIMessage.isInstance(message)) continue
+
+    const text = message.text
+    if (text) onDelta?.(text)
+  }
+
+  signal?.throwIfAborted()
+  const resultMessages = (await agent.getState(config)).values.messages ?? []
+  const currentMessages = resultMessages.slice(previousMessages.length)
+  const trace: AgentTraceEntry[] = []
+
   for (const message of currentMessages) {
     if (AIMessage.isInstance(message)) {
       for (const call of message.tool_calls ?? []) {
@@ -74,14 +83,13 @@ async function runCashierAgent(query: string, threadId: string) {
       })
     }
   }
-  const lastMessage = result.messages.at(-1)
 
-  const response = { answer: lastMessage?.text, trace }
-
-  return response
+  return { answer: resultMessages.at(-1)?.text, trace }
 }
 
-async function getHistoryById(threadId: string) {
+export async function getHistoryById(
+  threadId: string,
+): Promise<Message[]> {
   const checkpoint = await agentCheckpointer.getTuple({
     configurable: {
       thread_id: threadId,
@@ -93,7 +101,7 @@ async function getHistoryById(threadId: string) {
     : []
 
   // 页面历史只暴露用户消息和最终回答，不显示工具原始结果。
-  return messages.flatMap((message) => {
+  return messages.flatMap<Message>((message) => {
     if (HumanMessage.isInstance(message)) {
       return [{ role: 'user', content: message.text }]
     }
