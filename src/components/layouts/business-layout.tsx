@@ -16,8 +16,11 @@ export function BusinessLayout({ children }: { children: ReactNode }) {
   const isChatRoute = pathname === '/ai-chat' || pathname.startsWith('/ai-chat/')
   const isPublishRoute =
     pathname === '/post/new' || pathname.startsWith('/post/new/')
-  const requiresAuth = isPublishRoute || isChatRoute
+  const isOwnProfile = pathname === '/user'
+  const requiresAuth = isPublishRoute || isChatRoute || isOwnProfile
   const blocked = requiresAuth && session.status !== AuthSessionStatus.Authenticated
+  // 个人中心自己隐藏未登录内容，布局保留页面路由段供 Next.js 校验。
+  const hidePage = blocked && !isOwnProfile
 
   useEffect(() => {
     if (!requiresAuth) skipLoginAfterLogout.current = false
@@ -31,7 +34,6 @@ export function BusinessLayout({ children }: { children: ReactNode }) {
   function handleLogout() {
     skipLoginAfterLogout.current = requiresAuth
     logout()
-    if (pathname === '/user') router.replace('/post')
   }
 
   return (
@@ -43,7 +45,7 @@ export function BusinessLayout({ children }: { children: ReactNode }) {
         <BusinessNav onLogout={handleLogout} />
       </header>
       <main data-chat={isChatRoute} className="min-w-0 flex-1 border-s border-divider bg-background p-10 data-[chat=true]:p-0">
-        {blocked ? null : children}
+        {hidePage ? null : children}
       </main>
     </div>
   )

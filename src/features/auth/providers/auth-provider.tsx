@@ -8,8 +8,8 @@ import {
   getAccessToken,
   setAccessToken,
   clearAccessToken,
+  subscribeSessionInvalidation,
 } from '@/lib/auth/token'
-import { HttpError } from '@/lib/http'
 import type { LoginRequest } from '@/types/auth'
 import type { UserCreateRequest } from '@/types/user'
 
@@ -29,20 +29,13 @@ type SessionState =
   | Exclude<AuthSession, AuthenticatedSession>
   | (Omit<AuthenticatedSession, 'avatar'> & { avatarBlob: Blob | null })
 
-function getErrorMessage(error: unknown) {
-  return error instanceof Error ? error.message : '操作失败，请稍后重试'
+const UNAUTHENTICATED_SESSION: SessionState = {
+  status: AuthSessionStatus.Unauthenticated,
+  user: null,
 }
 
-/**
- * 返回 Promise，使 Provider 在异步结果回来后更新状态。
- * 没有 token 时不请求后端。
- */
-async function loadSession(signal: AbortSignal) {
-  if (!getAccessToken()) {
-    return null
-  }
-
-  return getCurrentUser({ signal })
+function getErrorMessage(error: unknown) {
+  return error instanceof Error ? error.message : '操作失败，请稍后重试'
 }
 
 export function AuthProvider({ children }: { children: ReactNode }) {
@@ -66,41 +59,36 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   // 同步阻止重复提交，不依赖下一次渲染。
   const submittingRef = useRef(false)
 
+  useEffect(
+    () => subscribeSessionInvalidation(() => setSession(UNAUTHENTICATED_SESSION)),
+    [],
+  )
+
   useEffect(() => {
     const controller = new AbortController()
+    const { signal } = controller
+    const token = getAccessToken()
+    const isCurrentSession = () => !signal.aborted && token === getAccessToken()
+    const restoreSession = token ? getCurrentUser({ signal }) : Promise.resolve(null)
 
-    void loadSession(controller.signal)
+    void restoreSession
       .then(async (user) => {
-        if (controller.signal.aborted) return
+        if (!isCurrentSession()) return
 
         if (user) {
-          const avatarBlob = await loadAvatarBlob(user.id, controller.signal)
-          if (controller.signal.aborted) return
+          const avatarBlob = await loadAvatarBlob(user.id, signal)
+          if (!isCurrentSession()) return
           setSession({
             status: AuthSessionStatus.Authenticated,
             user,
             avatarBlob,
           })
         } else {
-          setSession({
-            status: AuthSessionStatus.Unauthenticated,
-            user: null,
-          })
+          setSession(UNAUTHENTICATED_SESSION)
         }
       })
       .catch((error: unknown) => {
-        if (controller.signal.aborted) return
-
-        if (error instanceof HttpError && error.status === 401) {
-          clearAccessToken()
-
-          setSession({
-            status: AuthSessionStatus.Unauthenticated,
-            user: null,
-          })
-
-          return
-        }
+        if (!isCurrentSession()) return
 
         // 网络故障或服务异常时保留 token，允许重试。
         setSession({
@@ -157,6 +145,9 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       const user = await getCurrentUser()
 
       const avatarBlob = await loadAvatarBlob(user.id)
+      if (getAccessToken() !== result.accessToken) {
+        throw new Error('登录信息已失效，请重新登录')
+      }
 
       setSession({
         status: AuthSessionStatus.Authenticated,
@@ -169,10 +160,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       // 登录流程未完整成功，不留下半完成的登录状态。
       clearAccessToken()
 
-      setSession({
-        status: AuthSessionStatus.Unauthenticated,
-        user: null,
-      })
+      setSession(UNAUTHENTICATED_SESSION)
 
       // 全局 Message 显示请求错误，表单组件继续处理字段校验。
       throw error
@@ -231,10 +219,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
     clearAccessToken()
 
-    setSession({
-      status: AuthSessionStatus.Unauthenticated,
-      user: null,
-    })
+    setSession(UNAUTHENTICATED_SESSION)
 
     setMode(null)
     setNotice('')

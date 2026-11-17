@@ -80,9 +80,11 @@ const PersonalBrief = () => {
   const [avatarSource, setAvatarSource] = useState<File | null>(null)
 
   useEffect(() => {
-    getMeDetail().then((res) => {
-      setMeInfo(res)
-    })
+    void getMeDetail()
+      .then(setMeInfo)
+      .catch(() => {
+        // 请求错误和会话失效由全局处理。
+      })
   }, [])
 
   if (session.status !== AuthSessionStatus.Authenticated) {

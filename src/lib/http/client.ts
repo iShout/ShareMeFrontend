@@ -1,6 +1,6 @@
 import axios from "axios";
 import { HTTP_CONFIG } from "@/config/http";
-import { getAccessToken } from "@/lib/auth/token";
+import { getAccessToken, invalidateSession } from "@/lib/auth/token";
 
 /** 仅用于浏览器端；服务端请求需另行显式传入当前用户凭证。 */
 export const httpClient = axios.create({
@@ -24,4 +24,16 @@ httpClient.interceptors.request.use((config) => {
   if (token && !config.headers.has("Authorization"))
     config.headers.set("Authorization", `Bearer ${token}`);
   return config;
+});
+
+httpClient.interceptors.response.use(undefined, (error: unknown) => {
+  if (axios.isAxiosError(error) && error.response?.status === 401 && error.config) {
+    const authorization = error.config.headers.get("Authorization");
+    if (typeof authorization === "string" && authorization.startsWith("Bearer ")) {
+      invalidateSession(authorization.slice("Bearer ".length));
+    } else if (authorization === undefined) {
+      invalidateSession(null);
+    }
+  }
+  throw error;
 });

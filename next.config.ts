@@ -7,6 +7,7 @@ const javaApiOrigin = (
 
 const nextConfig: NextConfig = {
   experimental: {
+    agentUpgrade: "security",
     agentFeedback: true,
     // 与文件请求超时保持一致，避免 Next.js 默认 30 秒提前断开上传。
     proxyTimeout: 120_000,

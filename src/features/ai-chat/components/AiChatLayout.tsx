@@ -2,6 +2,7 @@
 
 import { SearchOutlined } from '@ant-design/icons'
 import { Button, Input, Modal } from 'antd'
+import Link from 'next/link'
 import { useRouter, useSelectedLayoutSegment } from 'next/navigation'
 import { createContext, Suspense, useCallback, useContext, useEffect, useId, useState, type ReactNode } from 'react'
 import { getConversationList, newChat, updateTitle } from '@/api/aiChat'
@@ -23,6 +24,37 @@ function ChatIcon({ name }: { name: 'new-conversation' | 'sidebar-open' | 'sideb
       className="block size-5 bg-current mask-contain mask-center mask-no-repeat"
       style={{ maskImage: `url(/icons/ai-chat/${name}.svg)` }}
     />
+  )
+}
+
+function ConversationHistory({ conversations, onRename }: {
+  conversations: AiConversationListItem[]
+  onRename: (conversation: AiConversationListItem) => void
+}) {
+  const conversationId = useSelectedLayoutSegment()
+
+  return (
+    <nav aria-label="对话历史" className="flex flex-col items-stretch gap-1">
+      {conversations.map((conversation) => (
+        <Link
+          key={conversation.id}
+          href={`/ai-chat/${encodeURIComponent(conversation.id)}`}
+          title={conversation.title}
+          aria-current={conversation.id === conversationId ? 'page' : undefined}
+          aria-keyshortcuts="F2"
+          className="truncate rounded-lg px-3 py-2.5 text-sm text-foreground hover:bg-navigation-hover hover:no-underline aria-[current=page]:bg-primary-hover aria-[current=page]:font-medium aria-[current=page]:text-accent"
+          onClick={(event) => {
+            if (event.detail > 1) event.preventDefault()
+          }}
+          onDoubleClick={() => onRename(conversation)}
+          onKeyDown={(event) => {
+            if (event.key === 'F2') onRename(conversation)
+          }}
+        >
+          {conversation.title}
+        </Link>
+      ))}
+    </nav>
   )
 }
 
@@ -145,36 +177,29 @@ export function AiChatLayout({ children }: { children: ReactNode }) {
           >
             新对话
           </Button>
-          <nav aria-label="对话历史" className="mt-2 min-h-0 space-y-1 overflow-y-auto">
-            {conversations.map((conversation) => (
-              <Button
-                key={conversation.id}
-                type="text"
-                className="h-10 w-full justify-start rounded-lg text-foreground hover:bg-navigation-hover"
-                title={conversation.title}
-                aria-keyshortcuts="F2"
-                onClick={(event) => {
-                  if (event.detail < 2) router.push(`/ai-chat/${encodeURIComponent(conversation.id)}`)
-                }}
-                onDoubleClick={() => setEditingConversation(conversation)}
-                onKeyDown={(event) => {
-                  if (event.key === 'F2') setEditingConversation(conversation)
-                }}
-              >
-                <span className="min-w-0 truncate">{conversation.title}</span>
-              </Button>
-            ))}
-            {conversationPage && conversationPage.page < conversationPage.totalPages && (
-              <Button
-                type="text"
-                className="w-full"
-                loading={completedRequest !== listRequest}
-                onClick={() => setListRequest({ page: conversationPage.page + 1 })}
-              >
-                加载更多
-              </Button>
+          <div className="mt-3 min-h-0 overflow-y-auto border-t border-divider pt-3">
+            <Suspense fallback={null}>
+              <ConversationHistory conversations={conversations} onRename={setEditingConversation} />
+            </Suspense>
+            {conversationPage && (
+              conversationPage.page < conversationPage.totalPages ? (
+                <Button
+                  color="primary"
+                  variant="text"
+                  size="small"
+                  className="mt-1 w-full text-xs"
+                  loading={completedRequest !== listRequest}
+                  onClick={() => setListRequest({ page: conversationPage.page + 1 })}
+                >
+                  加载更多
+                </Button>
+              ) : (
+                <span className="mt-1 block py-1 text-center text-xs text-muted/95">
+                  暂无更多对话
+                </span>
+              )
             )}
-          </nav>
+          </div>
         </div>
       </aside>
 

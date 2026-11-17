@@ -1,18 +1,26 @@
-import { getAccessToken } from '@/lib/auth/token'
+import { getAccessToken, invalidateSession } from '@/lib/auth/token'
 import type { AgentStreamEvent, Message } from '@/types/aiChat'
+
+function requireAccessToken() {
+  const token = getAccessToken()
+  if (token) return token
+
+  invalidateSession(null)
+  throw new Error('请先登录')
+}
 
 export async function fetchConversationHistory(
   conversationId: string,
   signal: AbortSignal,
 ): Promise<Message[]> {
-  const token = getAccessToken()
-  if (!token) throw new Error('请先登录')
+  const token = requireAccessToken()
 
   const response = await fetch(`/ai-chat/${encodeURIComponent(conversationId)}/messages`, {
     headers: { Authorization: `Bearer ${token}` },
     cache: 'no-store',
     signal,
   })
+  if (response.status === 401) invalidateSession(token)
   if (!response.ok) throw new Error(`读取对话历史失败（${response.status}）`)
 
   return response.json()
@@ -24,8 +32,7 @@ export async function streamAgent(
   onDelta: (text: string) => void,
   signal: AbortSignal,
 ) {
-  const token = getAccessToken()
-  if (!token) throw new Error('请先登录')
+  const token = requireAccessToken()
 
   const response = await fetch(`/ai-chat/${encodeURIComponent(conversationId)}/messages`, {
     method: 'POST',
@@ -37,6 +44,7 @@ export async function streamAgent(
     signal,
   })
 
+  if (response.status === 401) invalidateSession(token)
   if (!response.ok || !response.body) {
     throw new Error(`AI 对话请求失败（${response.status}）`)
   }

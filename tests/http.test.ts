@@ -16,10 +16,13 @@ import {
   setAccessToken,
   getAccessToken,
   clearAccessToken,
+  subscribeSessionInvalidation,
 } from "../src/lib/auth/token";
+import { login } from "../src/api/auth";
 import { uploadAvatar } from "../src/api/user";
 import { syncPostImages, uploadPostImage } from "../src/api/post";
 import { getAvatarImageUrl, loadAvatarBlob } from "../src/features/auth/lib/avatar";
+import { fetchConversationHistory, streamAgent } from "../src/features/ai-chat/lib/stream-agent";
 import { subscribeHttpErrors } from "../src/lib/http/feedback";
 
 const originalAdapter = httpClient.defaults.adapter;
@@ -253,6 +256,75 @@ test("handles network failure and preserves Axios cancellation", async () => {
     httpRequest("/test", undefined, { signal: controller.signal }),
     (error: unknown) => axios.isCancel(error),
   );
+});
+
+test("expired requests clear the current session even when global messages are disabled", async (t) => {
+  const invalidations: (string | null)[] = [];
+  t.after(subscribeSessionInvalidation(() => invalidations.push(getAccessToken())));
+  setAccessToken("expired-token");
+
+  httpClient.defaults.adapter = async (config) => {
+    assert.equal(config.headers.get("Authorization"), "Bearer expired-token");
+    throw new AxiosError("unauthorized", "ERR_BAD_REQUEST", config, undefined, {
+      config,
+      status: 401,
+      statusText: "Unauthorized",
+      headers: new AxiosHeaders(),
+      data: {},
+    });
+  };
+
+  await assert.rejects(httpRequest("/user/meDetail", undefined, { showErrorMessage: false }), HttpError);
+  assert.equal(getAccessToken(), null);
+  assert.deepEqual(invalidations, [null]);
+});
+
+test("login failures, forbidden responses, and stale 401s preserve the active token", async (t) => {
+  const invalidations: string[] = [];
+  t.after(subscribeSessionInvalidation(() => invalidations.push("invalidated")));
+  setAccessToken("old-token");
+
+  httpClient.defaults.adapter = async (config) => {
+    const status = config.url === "/forbidden" ? 403 : 401;
+    if (config.url === "/auth/login") {
+      assert.equal(config.headers.get("Authorization"), false);
+    }
+    if (config.url === "/stale") {
+      assert.equal(config.headers.get("Authorization"), "Bearer old-token");
+      setAccessToken("new-token");
+    }
+    throw new AxiosError("request failed", "ERR_BAD_REQUEST", config, undefined, {
+      config,
+      status,
+      statusText: "Request Failed",
+      headers: new AxiosHeaders(),
+      data: {},
+    });
+  };
+
+  await assert.rejects(login({ username: "tester", password: "invalid" }), HttpError);
+  await assert.rejects(httpRequest("/forbidden"), HttpError);
+  assert.equal(getAccessToken(), "old-token");
+
+  await assert.rejects(httpRequest("/stale"), HttpError);
+  assert.equal(getAccessToken(), "new-token");
+  assert.deepEqual(invalidations, []);
+});
+
+test("AI history and streaming report expired credentials to the same session listener", async (t) => {
+  const invalidations: (string | null)[] = [];
+  t.after(subscribeSessionInvalidation(() => invalidations.push(getAccessToken())));
+  t.mock.method(globalThis, "fetch", async () => new Response(null, { status: 401 }));
+  const { signal } = new AbortController();
+
+  setAccessToken("history-token");
+  await assert.rejects(fetchConversationHistory("conversation", signal), /401/);
+  assert.equal(getAccessToken(), null);
+
+  setAccessToken("stream-token");
+  await assert.rejects(streamAgent("conversation", "你好", () => {}, signal), /401/);
+  assert.equal(getAccessToken(), null);
+  assert.deepEqual(invalidations, [null, null]);
 });
 
 test("reports network errors and timeouts with readable messages", async (t) => {
