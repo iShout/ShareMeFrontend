@@ -1,11 +1,13 @@
 'use client'
 
+import { Skeleton } from 'antd'
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react'
+import { useCreateConversation } from '@/features/ai-chat/components/AiChatLayout'
 import { ChatInput } from '@/features/ai-chat/components/ChatInput'
 import { Query, type QueryPost } from '@/features/ai-chat/components/Query'
 import { Reply, ReplyStatus } from '@/features/ai-chat/components/Reply'
 import { takeFirstMessage } from '@/features/ai-chat/lib/first-message'
-import { streamAgent } from '@/features/ai-chat/lib/stream-agent'
+import { fetchConversationHistory, streamAgent } from '@/features/ai-chat/lib/stream-agent'
 import type { Message } from '@/types/aiChat'
 
 type ConversationMessage = Message & {
@@ -15,8 +17,11 @@ type ConversationMessage = Message & {
 }
 
 export function ConversationView({ conversationId }: { conversationId: string }) {
+  const createConversation = useCreateConversation()
   const [messages, setMessages] = useState<ConversationMessage[]>([])
+  const [historyStatus, setHistoryStatus] = useState<'initializing' | 'loading' | 'settled'>('initializing')
   const [sending, setSending] = useState(false)
+  const initialized = useRef(false)
   const activeRequest = useRef<AbortController | null>(null)
   const scrollRef = useRef<HTMLDivElement>(null)
   const messageListRef = useRef<HTMLDivElement>(null)
@@ -38,7 +43,7 @@ export function ConversationView({ conversationId }: { conversationId: string })
     observer.observe(messageList)
     observer.observe(scrollArea)
     return () => observer.disconnect()
-  }, [sending])
+  }, [historyStatus, sending])
 
   const sendMessage = useCallback(async (content: string) => {
     if (activeRequest.current) return
@@ -80,20 +85,42 @@ export function ConversationView({ conversationId }: { conversationId: string })
   }, [conversationId])
 
   useEffect(() => {
-    let active = true
+    const historyRequest = new AbortController()
+    const { signal } = historyRequest
 
     // 把读取推迟到微任务，让 Strict Mode 首次 Effect 的清理能先取消这次读取。
     queueMicrotask(() => {
-      if (!active) return
+      if (signal.aborted || initialized.current) return
       const firstMessage = takeFirstMessage(conversationId)
-      if (firstMessage !== null) void sendMessage(firstMessage)
+      if (firstMessage !== null) {
+        initialized.current = true
+        setHistoryStatus('settled')
+        void createConversation(conversationId, firstMessage)
+        void sendMessage(firstMessage)
+        return
+      }
+
+      setHistoryStatus('loading')
+      void fetchConversationHistory(conversationId, signal)
+        .then((history) => {
+          if (signal.aborted) return
+
+          initialized.current = true
+          setMessages(history.map((message, index) => ({ ...message, id: `history-${index}` })))
+        })
+        .catch((error: unknown) => {
+          if (!signal.aborted) console.error('读取对话历史失败', error)
+        })
+        .finally(() => {
+          if (!signal.aborted) setHistoryStatus('settled')
+        })
     })
 
     return () => {
-      active = false
+      historyRequest.abort()
       activeRequest.current?.abort()
     }
-  }, [conversationId, sendMessage])
+  }, [conversationId, createConversation, sendMessage])
 
   return (
     // 扣除外层的上下内边距、侧栏按钮行及其底部间距。
@@ -103,6 +130,19 @@ export function ConversationView({ conversationId }: { conversationId: string })
     >
       <div ref={scrollRef} className="relative min-h-0 flex-1 overflow-y-auto scrollbar-none [&::-webkit-scrollbar]:hidden">
         <div ref={messageListRef} className="mx-auto flex w-full max-w-[52rem] flex-col gap-4 px-2 pt-6 pb-10">
+          {historyStatus === 'loading' && (
+            <div role="status">
+              <span className="sr-only">正在加载对话记录</span>
+              <div aria-hidden="true" className="flex flex-col gap-6">
+                <div className="w-2/5 self-end rounded-3xl bg-navigation-hover px-4 py-3">
+                  <Skeleton active round title={false} paragraph={{ rows: 1, width: '100%' }} />
+                </div>
+                <div className="w-4/5 sm:w-3/4">
+                  <Skeleton active round title={false} paragraph={{ rows: 3, width: ['100%', '88%', '60%'] }} />
+                </div>
+              </div>
+            </div>
+          )}
           {messages.map(({ id, role, content, posts, status }) => (
             <div
               key={id}
@@ -121,7 +161,7 @@ export function ConversationView({ conversationId }: { conversationId: string })
           aria-hidden="true"
           className="pointer-events-none absolute inset-x-0 bottom-full h-8 bg-background/90 mask-[linear-gradient(to_bottom,transparent,black_80%)] backdrop-blur-[8px]"
         />
-        <ChatInput onSend={sendMessage} sending={sending} />
+        <ChatInput onSend={sendMessage} sending={historyStatus !== 'settled' || sending} />
       </div>
     </section>
   )

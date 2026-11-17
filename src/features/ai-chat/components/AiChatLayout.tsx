@@ -1,9 +1,20 @@
 'use client'
 
 import { SearchOutlined } from '@ant-design/icons'
-import { Button, Input } from 'antd'
+import { Button, Input, Modal } from 'antd'
 import { useRouter, useSelectedLayoutSegment } from 'next/navigation'
-import { Suspense, useId, useState, type ReactNode } from 'react'
+import { createContext, Suspense, useCallback, useContext, useEffect, useId, useState, type ReactNode } from 'react'
+import { getConversationList, newChat, updateTitle } from '@/api/aiChat'
+import type { AiConversationListItem } from '@/types/aiChat'
+import type { PageResponse } from '@/types/common'
+
+const CreateConversationContext = createContext<((id: string, content: string) => Promise<void>) | null>(null)
+
+export function useCreateConversation() {
+  const createConversation = useContext(CreateConversationContext)
+  if (!createConversation) throw new Error('useCreateConversation 必须在 AiChatLayout 内部使用')
+  return createConversation
+}
 
 function ChatIcon({ name }: { name: 'new-conversation' | 'sidebar-open' | 'sidebar-close' }) {
   return (
@@ -15,22 +26,93 @@ function ChatIcon({ name }: { name: 'new-conversation' | 'sidebar-open' | 'sideb
   )
 }
 
-function ConversationTitle() {
+function ConversationTitle({ conversations, newConversation }: {
+  conversations: AiConversationListItem[]
+  newConversation: AiConversationListItem | null
+}) {
   const conversationId = useSelectedLayoutSegment()
   if (conversationId === null) return null
 
+  const title = conversations.find(({ id }) => id === conversationId)?.title
+    ?? (newConversation?.id === conversationId ? newConversation.title : '新对话')
+
   return (
     <h1 id="ai-chat-title" className="m-0 truncate text-center text-lg font-semibold">
-      新对话
+      {title}
     </h1>
   )
 }
 
 export function AiChatLayout({ children }: { children: ReactNode }) {
   const [sidebarOpen, setSidebarOpen] = useState(true)
+  const [listRequest, setListRequest] = useState({ page: 1 })
+  const [completedRequest, setCompletedRequest] = useState<typeof listRequest | null>(null)
+  const [conversationPage, setConversationPage] = useState<PageResponse<AiConversationListItem> | null>(null)
+  const [newConversation, setNewConversation] = useState<AiConversationListItem | null>(null)
+  const [editingConversation, setEditingConversation] = useState<AiConversationListItem | null>(null)
+  const [savingTitle, setSavingTitle] = useState(false)
   const sidebarId = useId()
   const router = useRouter()
   const toggleLabel = sidebarOpen ? '收起对话历史' : '展开对话历史'
+  const conversations = conversationPage?.items ?? []
+
+  useEffect(() => {
+    const { page } = listRequest
+    const controller = new AbortController()
+    const { signal } = controller
+
+    void getConversationList({ page, size: 20 }, { signal, showErrorMessage: false })
+      .then((response) => {
+        if (signal.aborted) return
+
+        setConversationPage((previous) => {
+          if (page === 1 || !previous) return response
+
+          const items = new Map([...previous.items, ...response.items].map((item) => [item.id, item]))
+          return { ...response, items: [...items.values()] }
+        })
+      })
+      .catch((error: unknown) => {
+        if (!signal.aborted) console.error('获取会话列表失败', error)
+      })
+      .finally(() => {
+        if (!signal.aborted) setCompletedRequest(listRequest)
+      })
+
+    return () => controller.abort()
+  }, [listRequest])
+
+  const createConversation = useCallback(async (id: string, content: string) => {
+    const query = content.trim()
+    const characters = Array.from(query)
+    const title = characters.length > 10 ? characters.slice(0, 10).join('') + '...' : query
+    const conversation = { id, title }
+    setNewConversation(conversation)
+
+    try {
+      await newChat(conversation, { showErrorMessage: false })
+      setListRequest({ page: 1 })
+    } catch (error) {
+      console.error('创建会话失败', error)
+    }
+  }, [])
+
+  async function saveConversationTitle() {
+    if (!editingConversation || savingTitle) return
+    const title = editingConversation.title.trim()
+    if (!title) return
+
+    setSavingTitle(true)
+    try {
+      await updateTitle({ id: editingConversation.id, title }, { showErrorMessage: false })
+      setEditingConversation(null)
+      setListRequest({ page: 1 })
+    } catch (error) {
+      console.error('更新会话标题失败', error)
+    } finally {
+      setSavingTitle(false)
+    }
+  }
 
   function startNewConversation() {
     router.push('/ai-chat')
@@ -45,7 +127,7 @@ export function AiChatLayout({ children }: { children: ReactNode }) {
         className="group flex w-0 shrink-0 justify-end overflow-hidden bg-navigation transition-[width] duration-250 ease-out data-[open=true]:w-(--chat-sidebar-width) motion-reduce:transition-none"
         data-open={sidebarOpen}
       >
-        <div className="w-(--chat-sidebar-width) shrink-0 px-4 py-6 opacity-0 transition-opacity duration-250 ease-out group-data-[open=true]:opacity-100 motion-reduce:transition-none">
+        <div className="flex h-dvh w-(--chat-sidebar-width) shrink-0 flex-col px-4 py-6 opacity-0 transition-opacity duration-250 ease-out group-data-[open=true]:opacity-100 motion-reduce:transition-none">
           <Input
             size="large"
             type="search"
@@ -58,11 +140,41 @@ export function AiChatLayout({ children }: { children: ReactNode }) {
           <Button
             type="text"
             icon={<ChatIcon name="new-conversation" />}
-            className="mt-3 h-10 w-full justify-start rounded-lg font-medium text-foreground hover:bg-navigation-hover"
+            className="mt-3 h-10 w-full shrink-0 justify-start rounded-lg font-medium text-foreground hover:bg-navigation-hover"
             onClick={startNewConversation}
           >
             新对话
           </Button>
+          <nav aria-label="对话历史" className="mt-2 min-h-0 space-y-1 overflow-y-auto">
+            {conversations.map((conversation) => (
+              <Button
+                key={conversation.id}
+                type="text"
+                className="h-10 w-full justify-start rounded-lg text-foreground hover:bg-navigation-hover"
+                title={conversation.title}
+                aria-keyshortcuts="F2"
+                onClick={(event) => {
+                  if (event.detail < 2) router.push(`/ai-chat/${encodeURIComponent(conversation.id)}`)
+                }}
+                onDoubleClick={() => setEditingConversation(conversation)}
+                onKeyDown={(event) => {
+                  if (event.key === 'F2') setEditingConversation(conversation)
+                }}
+              >
+                <span className="min-w-0 truncate">{conversation.title}</span>
+              </Button>
+            ))}
+            {conversationPage && conversationPage.page < conversationPage.totalPages && (
+              <Button
+                type="text"
+                className="w-full"
+                loading={completedRequest !== listRequest}
+                onClick={() => setListRequest({ page: conversationPage.page + 1 })}
+              >
+                加载更多
+              </Button>
+            )}
+          </nav>
         </div>
       </aside>
 
@@ -93,11 +205,41 @@ export function AiChatLayout({ children }: { children: ReactNode }) {
             )}
           </div>
           <Suspense fallback={null}>
-            <ConversationTitle />
+            <ConversationTitle conversations={conversations} newConversation={newConversation} />
           </Suspense>
         </div>
-        {children}
+        <CreateConversationContext.Provider value={createConversation}>
+          {children}
+        </CreateConversationContext.Provider>
       </div>
+
+      <Modal
+        title="修改对话标题"
+        open={editingConversation !== null}
+        destroyOnHidden
+        okText="确认"
+        cancelText="取消"
+        confirmLoading={savingTitle}
+        okButtonProps={{ disabled: !editingConversation?.title.trim() }}
+        cancelButtonProps={{ disabled: savingTitle }}
+        onOk={saveConversationTitle}
+        onCancel={() => {
+          if (!savingTitle) setEditingConversation(null)
+        }}
+      >
+        <Input
+          autoFocus
+          aria-label="对话标题"
+          maxLength={160}
+          disabled={savingTitle}
+          value={editingConversation?.title ?? ''}
+          onChange={(event) => {
+            if (editingConversation) {
+              setEditingConversation({ ...editingConversation, title: event.target.value })
+            }
+          }}
+        />
+      </Modal>
     </div>
   )
 }

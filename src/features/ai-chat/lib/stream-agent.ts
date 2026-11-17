@@ -1,5 +1,22 @@
 import { getAccessToken } from '@/lib/auth/token'
-import type { AgentStreamEvent } from '@/types/aiChat'
+import type { AgentStreamEvent, Message } from '@/types/aiChat'
+
+export async function fetchConversationHistory(
+  conversationId: string,
+  signal: AbortSignal,
+): Promise<Message[]> {
+  const token = getAccessToken()
+  if (!token) throw new Error('请先登录')
+
+  const response = await fetch(`/ai-chat/${encodeURIComponent(conversationId)}/messages`, {
+    headers: { Authorization: `Bearer ${token}` },
+    cache: 'no-store',
+    signal,
+  })
+  if (!response.ok) throw new Error(`读取对话历史失败（${response.status}）`)
+
+  return response.json()
+}
 
 export async function streamAgent(
   conversationId: string,

@@ -1,5 +1,5 @@
 import { z } from 'zod'
-import { runAgent } from '@/agent/run'
+import { getHistoryById, runAgent } from '@/agent/run'
 import type { AgentStreamEvent } from '@/types/aiChat'
 
 const javaApiOrigin = (process.env.JAVA_API_ORIGIN ?? 'http://127.0.0.1:8080').replace(/\/+$/, '')
@@ -7,22 +7,14 @@ const messageRequest = z.object({ query: z.string().trim().min(1) })
 const currentUser = z.object({ id: z.number().int().positive() })
 const activeThreads = new Set<string>()
 
-export async function POST(
+async function resolveThreadId(
   request: Request,
-  { params }: { params: Promise<{ conversationId: string }> },
+  conversationId: string,
+  authorization: string,
 ) {
-  const authorization = request.headers.get('Authorization')
-  if (!authorization?.startsWith('Bearer ')) {
-    return new Response(null, { status: 401 })
-  }
+  const id = conversationId.trim()
+  if (!id) return new Response(null, { status: 400 })
 
-  const { conversationId } = await params
-  const body = messageRequest.safeParse(await request.json().catch(() => null))
-  if (!body.success || !conversationId.trim()) {
-    return new Response(null, { status: 400 })
-  }
-
-  let userId: number
   try {
     const response = await fetch(`${javaApiOrigin}/auth/me`, {
       headers: { Authorization: authorization },
@@ -35,13 +27,48 @@ export async function POST(
     }
     if (!response.ok) return new Response(null, { status: 502 })
 
-    userId = currentUser.parse(await response.json()).id
+    const { id: userId } = currentUser.parse(await response.json())
+    return `${userId}:${id}`
   } catch {
     return new Response(null, { status: 502 })
   }
+}
 
-  // 按用户隔离 Agent 上下文，同一会话一次只生成一轮。
-  const threadId = `${userId}:${conversationId.trim()}`
+export async function GET(
+  request: Request,
+  { params }: { params: Promise<{ conversationId: string }> },
+) {
+  const authorization = request.headers.get('Authorization')
+  if (!authorization?.startsWith('Bearer ')) return new Response(null, { status: 401 })
+
+  const { conversationId } = await params
+  const threadId = await resolveThreadId(request, conversationId, authorization)
+  if (threadId instanceof Response) return threadId
+
+  try {
+    const history = await getHistoryById(threadId)
+    return Response.json(history, { headers: { 'Cache-Control': 'no-store' } })
+  } catch (error) {
+    console.error('读取 AI 对话历史失败', error)
+    return new Response(null, { status: 500 })
+  }
+}
+
+export async function POST(
+  request: Request,
+  { params }: { params: Promise<{ conversationId: string }> },
+) {
+  const authorization = request.headers.get('Authorization')
+  if (!authorization?.startsWith('Bearer ')) return new Response(null, { status: 401 })
+
+  const { conversationId } = await params
+  const body = messageRequest.safeParse(await request.json().catch(() => null))
+  if (!body.success) return new Response(null, { status: 400 })
+
+  const threadId = await resolveThreadId(request, conversationId, authorization)
+  if (threadId instanceof Response) return threadId
+
+  // 同一会话一次只生成一轮。
   if (activeThreads.has(threadId)) return new Response(null, { status: 409 })
   activeThreads.add(threadId)
 
