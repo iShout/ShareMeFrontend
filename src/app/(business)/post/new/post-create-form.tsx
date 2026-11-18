@@ -4,6 +4,7 @@ import { useEffect, useRef, useState } from 'react'
 import { SaveOutlined } from '@ant-design/icons'
 import { App, Button, Form, Input, Radio, Select } from 'antd'
 import type { UploadFile } from 'antd'
+import PostGenerator from '@/features/ai-chat/components/PostGenerator'
 import PostPreview from '@/features/post/components/post-preview'
 import PostImageUpload from '@/features/post/components/post-image-upload'
 import { preparePostImages } from '@/features/post/lib/prepare-post-images'
@@ -36,6 +37,7 @@ export default function PostCreateForm() {
   const content = Form.useWatch('content', form) ?? ''
   const { message } = App.useApp()
   const [fileList, setFileList] = useState<UploadFile[]>([])
+  const [isGeneratingDraft, setIsGeneratingDraft] = useState(false)
   const [isPublishing, setIsPublishing] = useState(false)
   const [isPreparingImages, setIsPreparingImages] = useState(false)
   const publishingRef = useRef(false)
@@ -107,7 +109,7 @@ export default function PostCreateForm() {
   }
 
   async function handlePublish(values: PostFormValues) {
-    if (publishingRef.current) return
+    if (publishingRef.current || isGeneratingDraft) return
     if (fileList.length === 0) {
       void message.warning('请至少添加一张图片')
       return
@@ -316,7 +318,7 @@ export default function PostCreateForm() {
             htmlType="submit"
             form="post-create-form"
             loading={isPublishing}
-            disabled={categoryState !== 'ready' || !categoryId}
+            disabled={isGeneratingDraft || categoryState !== 'ready' || !categoryId}
             block
           >
             {isPreparingImages ? '正在处理图片…' : createdPostId !== null ? '重试上传图片' : '发布'}
@@ -344,6 +346,13 @@ export default function PostCreateForm() {
           </div>
         </div>
       </aside>
+      <PostGenerator
+        images={fileList.flatMap(({ originFileObj }) => originFileObj ? [originFileObj] : [])}
+        disabled={isPublishing || createdPostId !== null}
+        generating={isGeneratingDraft}
+        onGeneratingChange={setIsGeneratingDraft}
+        onGenerated={(draft) => form.setFieldsValue(draft)}
+      />
     </div>
   )
 }

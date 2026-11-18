@@ -4,6 +4,7 @@ import { useEffect, useRef, useState, type ReactNode, type SubmitEvent } from 'r
 import { CloseOutlined, CommentOutlined, SendOutlined } from '@ant-design/icons'
 import { Avatar, Button, Flex, Input, Pagination, Skeleton, Tag, Typography, type InputRef } from 'antd'
 import dayjs from 'dayjs'
+import Translate from '@/features/ai-chat/components/Translate'
 import { useAuth, useRequireAuth } from '@/features/auth/hooks/use-auth'
 import { getAvatarImageUrl } from '@/features/auth/lib/avatar'
 import { AuthSessionStatus } from '@/features/auth/types'
@@ -204,7 +205,7 @@ export default function Comments({ postId, postAuthorId, children, actions }: Co
               placeholder={replyTarget ? '写下你的回复…' : '说点什么…'}
               size="large"
               variant="outlined"
-              className="min-w-0 flex-1 rounded-full bg-transparent px-4"
+              className="min-w-0 flex-1 rounded-full bg-transparent px-4 text-sm/6 text-muted"
               onChange={(event) => setDraft(event.target.value)}
             />
             <div
@@ -332,10 +333,12 @@ function CommentRow({
           <Typography.Text type="secondary" ellipsis>{name}</Typography.Text>
           {comment.userId === postAuthorId && <Tag variant="filled" className="m-0">作者</Tag>}
         </Flex>
-        <Typography.Text className="wrap-anywhere whitespace-pre-wrap">
-          {replyTo && <Typography.Text type="secondary">回复 @{replyTo}：</Typography.Text>}
+        <Translate
+          key={comment.commentContent}
+          prefix={replyTo && <Typography.Text type="secondary">回复 @{replyTo}：</Typography.Text>}
+        >
           {comment.commentContent}
-        </Typography.Text>
+        </Translate>
         <Flex align="center" gap={8}>
           <Typography.Text type="secondary" className="text-xs">
             <time dateTime={comment.createdAt.replace(' ', 'T')}>

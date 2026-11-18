@@ -1,0 +1,56 @@
+@property --post-generator-angle {
+  syntax: '<angle>';
+  inherits: true;
+  initial-value: 0deg;
+}
+
+.post-generator-generating {
+  --post-generator-colors: conic-gradient(
+    from var(--post-generator-angle, 0deg),
+    #8856ff88 0deg,
+    #8a6dff 22deg,
+    #63baff 50deg,
+    #63baff22 94deg,
+    #5dece0 139deg,
+    #afffed 155deg,
+    #5dece022 202deg,
+    #f858c9 254deg,
+    #ffa5e7 280deg,
+    #8856ff88 360deg
+  );
+  position: relative;
+  animation: post-generator-orbit 2.8s linear infinite;
+}
+
+.post-generator-glow {
+  position: absolute;
+  inset: -3px;
+  border-radius: inherit;
+  filter: blur(7px);
+  pointer-events: none;
+}
+
+.post-generator-generating::after,
+.post-generator-glow::before {
+  position: absolute;
+  inset: 0;
+  padding: 2px;
+  border-radius: inherit;
+  pointer-events: none;
+  content: '';
+  background: var(--post-generator-colors);
+  mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
+  mask-composite: exclude;
+}
+
+.post-generator-glow::before {
+  padding: 6px;
+}
+
+@keyframes post-generator-orbit {
+  to { --post-generator-angle: 1turn; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .post-generator-generating { animation: none; }
+}
