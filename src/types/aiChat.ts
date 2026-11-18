@@ -5,6 +5,7 @@ export type Message = {
 
 export type AgentStreamEvent =
   | { type: 'delta'; text: string }
+  | { type: 'title'; title: string }
   | { type: 'done' }
   | { type: 'error' }
 

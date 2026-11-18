@@ -19,12 +19,17 @@ type AgentTraceEntry =
       toolCallId: string
       content: ToolMessage['content']
     }
+export type AgentArgs = Partial<{
+  onDelta: (text: string) => void
+  signal: AbortSignal
+}>
 
 export async function runAgent(
   query: string,
   threadId: string,
-  { onDelta, signal }: { onDelta?: (text: string) => void; signal?: AbortSignal } = {},
+  args: AgentArgs,
 ) {
+  const { onDelta, signal } = args
   const normalizedQuery = query.trim()
   const normalizedThreadId = threadId.trim()
 
@@ -46,15 +51,33 @@ export async function runAgent(
   }
   const previousMessages = (await agent.getState(config)).values.messages ?? []
 
-  const messages = await agent.stream(
+  // 没有历史消息认为是new chat，那么应该生成title
+  const needGenerateTitle = previousMessages.length === 0
+
+  const stream = await agent.stream(
     { messages: [new HumanMessage(normalizedQuery)] },
-    { ...config, streamMode: 'messages', signal },
+    {
+      ...config,
+      configurable: { ...config.configurable, needGenerateTitle },
+      streamMode: ['messages', 'updates'],
+      signal,
+    },
   )
 
-  for await (const [message, metadata] of messages) {
+  let title: string | undefined
+  for await (const [mode, data] of stream) {
     signal?.throwIfAborted()
+    if (mode === 'updates') {
+      if (typeof data.generateTitle?.title === 'string') {
+        title = data.generateTitle.title
+      }
+      continue
+    }
+
+    const [message, metadata] = data
     // 界面只接收模型节点生成的 AI 正文片段。
-    if (metadata.langgraph_node !== 'model' || !AIMessage.isInstance(message)) continue
+    if (metadata.langgraph_node !== 'model' || !AIMessage.isInstance(message))
+      continue
 
     const text = message.text
     if (text) onDelta?.(text)
@@ -84,12 +107,10 @@ export async function runAgent(
     }
   }
 
-  return { answer: resultMessages.at(-1)?.text, trace }
+  return { answer: resultMessages.at(-1)?.text, trace, title }
 }
 
-export async function getHistoryById(
-  threadId: string,
-): Promise<Message[]> {
+export async function getHistoryById(threadId: string): Promise<Message[]> {
   const checkpoint = await agentCheckpointer.getTuple({
     configurable: {
       thread_id: threadId,

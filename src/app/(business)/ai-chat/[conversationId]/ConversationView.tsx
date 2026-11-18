@@ -2,7 +2,7 @@
 
 import { Skeleton } from 'antd'
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react'
-import { useCreateConversation } from '@/features/ai-chat/components/AiChatLayout'
+import { useConversationActions } from '@/features/ai-chat/components/AiChatLayout'
 import { ChatInput } from '@/features/ai-chat/components/ChatInput'
 import { Query, type QueryPost } from '@/features/ai-chat/components/Query'
 import { Reply, ReplyStatus } from '@/features/ai-chat/components/Reply'
@@ -17,7 +17,7 @@ type ConversationMessage = Message & {
 }
 
 export function ConversationView({ conversationId }: { conversationId: string }) {
-  const createConversation = useCreateConversation()
+  const { createConversation, applyConversationTitle } = useConversationActions()
   const [messages, setMessages] = useState<ConversationMessage[]>([])
   const [historyStatus, setHistoryStatus] = useState<'initializing' | 'loading' | 'settled'>('initializing')
   const [sending, setSending] = useState(false)
@@ -45,7 +45,7 @@ export function ConversationView({ conversationId }: { conversationId: string })
     return () => observer.disconnect()
   }, [historyStatus, sending])
 
-  const sendMessage = useCallback(async (content: string) => {
+  const sendMessage = useCallback(async (content: string, isNewConversation = false) => {
     if (activeRequest.current) return
 
     const request = new AbortController()
@@ -69,11 +69,16 @@ export function ConversationView({ conversationId }: { conversationId: string })
     }
 
     try {
+      if (isNewConversation) {
+        await createConversation(conversationId, content, request.signal)
+      }
+      request.signal.throwIfAborted()
       await streamAgent(
         conversationId,
         content,
         (delta) => updateReply(ReplyStatus.Generating, delta),
         request.signal,
+        (title) => applyConversationTitle(conversationId, title),
       )
       updateReply(ReplyStatus.Done)
     } catch {
@@ -82,7 +87,7 @@ export function ConversationView({ conversationId }: { conversationId: string })
       activeRequest.current = null
       setSending(false)
     }
-  }, [conversationId])
+  }, [applyConversationTitle, conversationId, createConversation])
 
   useEffect(() => {
     const historyRequest = new AbortController()
@@ -95,8 +100,7 @@ export function ConversationView({ conversationId }: { conversationId: string })
       if (firstMessage !== null) {
         initialized.current = true
         setHistoryStatus('settled')
-        void createConversation(conversationId, firstMessage)
-        void sendMessage(firstMessage)
+        void sendMessage(firstMessage, true)
         return
       }
 
@@ -120,7 +124,7 @@ export function ConversationView({ conversationId }: { conversationId: string })
       historyRequest.abort()
       activeRequest.current?.abort()
     }
-  }, [conversationId, createConversation, sendMessage])
+  }, [conversationId, sendMessage])
 
   return (
     // 扣除外层的上下内边距、侧栏按钮行及其底部间距。

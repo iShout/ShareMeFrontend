@@ -31,6 +31,7 @@ export async function streamAgent(
   query: string,
   onDelta: (text: string) => void,
   signal: AbortSignal,
+  onTitle?: (title: string) => void,
 ) {
   const token = requireAccessToken()
 
@@ -68,6 +69,7 @@ export async function streamAgent(
         if (event.type === 'done') return
         if (event.type === 'error') throw new Error('AI 回复生成失败')
         if (event.type === 'delta') onDelta(event.text)
+        if (event.type === 'title') onTitle?.(event.title)
       }
     }
 

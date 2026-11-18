@@ -84,13 +84,30 @@ export async function POST(
 
       try {
         let hasText = false
-        await runAgent(body.data.query, threadId, {
+        const { title } = await runAgent(body.data.query, threadId, {
           signal,
           onDelta(text) {
             hasText ||= Boolean(text.trim())
             send({ type: 'delta', text })
           },
         })
+
+        if (hasText && title) {
+          try {
+            const response = await fetch(`${javaApiOrigin}/aiChat/updateTitle`, {
+              method: 'PUT',
+              headers: { Authorization: authorization, 'Content-Type': 'application/json' },
+              body: JSON.stringify({ id: conversationId.trim(), title }),
+              redirect: 'error',
+              signal: AbortSignal.any([signal, AbortSignal.timeout(15_000)]),
+            })
+            if (!response.ok) throw new Error(`更新会话标题失败（${response.status}）`)
+            signal.throwIfAborted()
+            send({ type: 'title', title })
+          } catch (error) {
+            if (!signal.aborted) console.warn('保存生成的会话标题失败', error)
+          }
+        }
 
         signal.throwIfAborted()
         send({ type: hasText ? 'done' : 'error' })

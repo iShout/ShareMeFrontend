@@ -9,12 +9,15 @@ import { getConversationList, newChat, updateTitle } from '@/api/aiChat'
 import type { AiConversationListItem } from '@/types/aiChat'
 import type { PageResponse } from '@/types/common'
 
-const CreateConversationContext = createContext<((id: string, content: string) => Promise<void>) | null>(null)
+const ConversationActionsContext = createContext<{
+  createConversation: (id: string, content: string, signal: AbortSignal) => Promise<void>
+  applyConversationTitle: (id: string, title: string) => void
+} | null>(null)
 
-export function useCreateConversation() {
-  const createConversation = useContext(CreateConversationContext)
-  if (!createConversation) throw new Error('useCreateConversation 必须在 AiChatLayout 内部使用')
-  return createConversation
+export function useConversationActions() {
+  const actions = useContext(ConversationActionsContext)
+  if (!actions) throw new Error('useConversationActions 必须在 AiChatLayout 内部使用')
+  return actions
 }
 
 function ChatIcon({ name }: { name: 'new-conversation' | 'sidebar-open' | 'sidebar-close' }) {
@@ -114,7 +117,7 @@ export function AiChatLayout({ children }: { children: ReactNode }) {
     return () => controller.abort()
   }, [listRequest])
 
-  const createConversation = useCallback(async (id: string, content: string) => {
+  const createConversation = useCallback(async (id: string, content: string, signal: AbortSignal) => {
     const query = content.trim()
     const characters = Array.from(query)
     const title = characters.length > 10 ? characters.slice(0, 10).join('') + '...' : query
@@ -122,11 +125,20 @@ export function AiChatLayout({ children }: { children: ReactNode }) {
     setNewConversation(conversation)
 
     try {
-      await newChat(conversation, { showErrorMessage: false })
+      await newChat(conversation, { signal, showErrorMessage: false })
       setListRequest({ page: 1 })
     } catch (error) {
-      console.error('创建会话失败', error)
+      if (!signal.aborted) console.error('创建会话失败', error)
     }
+  }, [])
+
+  const applyConversationTitle = useCallback((id: string, title: string) => {
+    setNewConversation((previous) => previous?.id === id ? { id, title } : previous)
+    setConversationPage((previous) => previous && {
+      ...previous,
+      items: previous.items.map((item) => item.id === id ? { ...item, title } : item),
+    })
+    setListRequest({ page: 1 })
   }, [])
 
   async function saveConversationTitle() {
@@ -233,9 +245,9 @@ export function AiChatLayout({ children }: { children: ReactNode }) {
             <ConversationTitle conversations={conversations} newConversation={newConversation} />
           </Suspense>
         </div>
-        <CreateConversationContext.Provider value={createConversation}>
+        <ConversationActionsContext.Provider value={{ createConversation, applyConversationTitle }}>
           {children}
-        </CreateConversationContext.Provider>
+        </ConversationActionsContext.Provider>
       </div>
 
       <Modal
