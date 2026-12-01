@@ -327,6 +327,39 @@ test("AI history and streaming report expired credentials to the same session li
   assert.deepEqual(invalidations, [null, null]);
 });
 
+test("AI streaming returns sources from done events and accepts older events without sources", async (t) => {
+  setAccessToken("stream-token");
+  const sources = [{
+    postId: "9007199254740993",
+    title: "杭州散步路线",
+    excerpt: "沿河步道适合散步。",
+  }];
+  let events = "";
+  t.mock.method(globalThis, "fetch", async () => {
+    const bytes = new TextEncoder().encode(events);
+    return new Response(new ReadableStream({
+      start(controller) {
+        controller.enqueue(bytes.slice(0, 13));
+        controller.enqueue(bytes.slice(13, 37));
+        controller.enqueue(bytes.slice(37));
+        controller.close();
+      },
+    }));
+  });
+
+  for (const done of [{ type: "done", sources }, { type: "done" }]) {
+    events = JSON.stringify({ type: "delta", text: "路线建议" }) + "\n"
+      + JSON.stringify(done) + "\n";
+    let text = "";
+    const result = await streamAgent(
+      "conversation", "杭州散步", (delta) => { text += delta; },
+      new AbortController().signal,
+    );
+    assert.equal(text, "路线建议");
+    assert.deepEqual(result, "sources" in done ? sources : []);
+  }
+});
+
 test("reports network errors and timeouts with readable messages", async (t) => {
   const notifications: HttpError[] = [];
   t.after(subscribeHttpErrors((error) => notifications.push(error)));

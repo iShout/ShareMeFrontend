@@ -1,5 +1,6 @@
 import { z } from 'zod'
 import { getHistoryById, runAgent } from '@/agent/run'
+import { withServerAuthorization } from '@/lib/http/server'
 import type { AgentStreamEvent } from '@/types/aiChat'
 
 const javaApiOrigin = (process.env.JAVA_API_ORIGIN ?? 'http://127.0.0.1:8080').replace(/\/+$/, '')
@@ -84,13 +85,17 @@ export async function POST(
 
       try {
         let hasText = false
-        const { title } = await runAgent(body.data.query, threadId, {
-          signal,
-          onDelta(text) {
-            hasText ||= Boolean(text.trim())
-            send({ type: 'delta', text })
-          },
-        })
+        // 将本轮工具请求绑定到当前用户，异步执行期间凭证按请求隔离。
+        const { title, sources } = await withServerAuthorization(
+          authorization,
+          () => runAgent(body.data.query, threadId, {
+            signal,
+            onDelta(text) {
+              hasText ||= Boolean(text.trim())
+              send({ type: 'delta', text })
+            },
+          }),
+        )
 
         if (hasText && title) {
           try {
@@ -110,7 +115,7 @@ export async function POST(
         }
 
         signal.throwIfAborted()
-        send({ type: hasText ? 'done' : 'error' })
+        send(hasText ? { type: 'done', sources } : { type: 'error' })
       } catch (error) {
         if (!signal.aborted) {
           console.error('AI 对话生成失败', error)

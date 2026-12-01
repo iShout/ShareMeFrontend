@@ -5,7 +5,43 @@ import {
   BaseMessage,
 } from '@langchain/core/messages'
 import { agentCheckpointer } from './memory'
-import type { Message } from '@/types/aiChat'
+import { z } from 'zod'
+import type { Message, PostSource } from '@/types/aiChat'
+
+const postSourcesSchema = z.object({
+  sources: z.array(z.object({
+    postId: z.union([
+      z.string().regex(/^[1-9]\d*$/),
+      z.number().int().positive(),
+    ]).transform(String),
+    title: z.string(),
+    excerpt: z.string(),
+  })),
+})
+
+// 只从成功的搜索工具结果提取来源，同一帖子在本轮只展示一次。
+function getPostSources(messages: BaseMessage[]): PostSource[] {
+  const sources = new Map<string, PostSource>()
+  for (const message of messages) {
+    if (
+      !ToolMessage.isInstance(message) ||
+      message.name !== 'search_posts' ||
+      message.status === 'error'
+    ) continue
+
+    try {
+      const result = postSourcesSchema.safeParse(JSON.parse(message.text))
+      if (result.success) {
+        for (const source of result.data.sources) {
+          sources.set(source.postId, source)
+        }
+      }
+    } catch {
+      // 兼容旧对话中非 JSON 的工具结果。
+    }
+  }
+  return [...sources.values()]
+}
 
 type AgentTraceEntry =
   | {
@@ -85,6 +121,15 @@ export async function runAgent(
 
   signal?.throwIfAborted()
   const resultMessages = (await agent.getState(config)).values.messages ?? []
+  const finalMessage = resultMessages.at(-1)
+  if (
+    !finalMessage ||
+    !AIMessage.isInstance(finalMessage) ||
+    finalMessage.tool_calls?.length ||
+    !finalMessage.text.trim()
+  ) {
+    throw new Error('Agent 尚未生成完整回答。')
+  }
   const currentMessages = resultMessages.slice(previousMessages.length)
   const trace: AgentTraceEntry[] = []
 
@@ -107,7 +152,7 @@ export async function runAgent(
     }
   }
 
-  return { answer: resultMessages.at(-1)?.text, trace, title }
+  return { answer: finalMessage.text, trace, title, sources: getPostSources(currentMessages) }
 }
 
 export async function getHistoryById(threadId: string): Promise<Message[]> {
@@ -122,17 +167,20 @@ export async function getHistoryById(threadId: string): Promise<Message[]> {
     : []
 
   // 页面历史只暴露用户消息和最终回答，不显示工具原始结果。
+  let turnMessages: BaseMessage[] = []
   return messages.flatMap<Message>((message) => {
     if (HumanMessage.isInstance(message)) {
+      turnMessages = []
       return [{ role: 'user', content: message.text }]
     }
 
+    turnMessages.push(message)
     if (
       AIMessage.isInstance(message) &&
       !message.tool_calls?.length &&
       message.text
     ) {
-      return [{ role: 'assistant', content: message.text }]
+      return [{ role: 'assistant', content: message.text, sources: getPostSources(turnMessages) }]
     }
 
     return []

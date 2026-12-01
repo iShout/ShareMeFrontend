@@ -66,7 +66,7 @@ export default function PostImageUpload({
   return (
     <div className="mb-6 rounded-2xl bg-navigation p-5">
       <div className="mb-4 flex items-center justify-between gap-3">
-        <span className="text-sm font-medium">图片</span>
+        <span className="text-sm font-medium">图片（可选）</span>
         <span className="text-xs text-neutral-500">
           {fileList.length} / {MAX_IMAGES}
         </span>
@@ -130,7 +130,7 @@ export default function PostImageUpload({
         </SortableContext>
       </DndContext>
       <p className="m-0 mt-2 text-xs text-neutral-500">
-        支持 1–9 张 JPG、PNG、WebP，原图每张最多 20MB，发布前自动优化至每张不超过 2MB。
+        可不添加图片直接发布；最多支持 9 张 JPG、PNG、WebP，原图每张最多 20MB，发布前自动优化至每张不超过 2MB。
         拖动左上角手柄排序，首张作为封面。
       </p>
     </div>

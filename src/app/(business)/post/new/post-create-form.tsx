@@ -110,10 +110,6 @@ export default function PostCreateForm() {
 
   async function handlePublish(values: PostFormValues) {
     if (publishingRef.current || isGeneratingDraft) return
-    if (fileList.length === 0) {
-      void message.warning('请至少添加一张图片')
-      return
-    }
 
     const sourceFiles: File[] = []
     for (const image of fileList) {
@@ -132,13 +128,13 @@ export default function PostCreateForm() {
     }
     publishingRef.current = true
     setIsPublishing(true)
-    setIsPreparingImages(true)
+    setIsPreparingImages(sourceFiles.length > 0)
     let postId = createdPostId
-    let preparingImages = true
+    let preparingImages = sourceFiles.length > 0
 
     try {
       // 创建帖子前完成全部图片校验和压缩，避免无效图片留下空帖子。
-      const files = await preparePostImages(sourceFiles)
+      const files = sourceFiles.length > 0 ? await preparePostImages(sourceFiles) : []
       preparingImages = false
       setIsPreparingImages(false)
       if (postId === null) {
@@ -148,17 +144,20 @@ export default function PostCreateForm() {
         setCreatedPostId(postId)
       }
 
-      await syncPostImages(
-        postId,
-        {
-          images: files.map((_, index) => ({
-            newFileIndex: index,
-            sortOrder: index + 1,
-          })),
-        },
-        files,
-        { showErrorMessage: false },
-      )
+      // 新建纯文字帖子不需要上传图片；重试时仍同步空列表，清理可能已保存的图片。
+      if (files.length > 0 || createdPostId !== null) {
+        await syncPostImages(
+          postId,
+          {
+            images: files.map((_, index) => ({
+              newFileIndex: index,
+              sortOrder: index + 1,
+            })),
+          },
+          files,
+          { showErrorMessage: false },
+        )
+      }
 
       void message.success('帖子发布成功')
       form.setFieldsValue({ title: '', content: '', tags: [] })

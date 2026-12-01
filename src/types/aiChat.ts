@@ -1,12 +1,19 @@
+export type PostSource = {
+  postId: string
+  title: string
+  excerpt: string
+}
+
 export type Message = {
   role: 'assistant' | 'user'
   content: string
+  sources?: PostSource[]
 }
 
 export type AgentStreamEvent =
   | { type: 'delta'; text: string }
   | { type: 'title'; title: string }
-  | { type: 'done' }
+  | { type: 'done'; sources?: PostSource[] }
   | { type: 'error' }
 
 export type AiConversationListItem = {

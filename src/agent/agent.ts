@@ -1,4 +1,8 @@
-import { AIMessage, HumanMessage, SystemMessage } from '@langchain/core/messages'
+import {
+  AIMessage,
+  HumanMessage,
+  SystemMessage,
+} from '@langchain/core/messages'
 import {
   Annotation,
   END,
@@ -9,9 +13,12 @@ import {
 import { ToolNode } from '@langchain/langgraph/prebuilt'
 import { createModel } from './model'
 import type { ClientTool } from '@langchain/core/tools'
+import type { RunnableConfig } from '@langchain/core/runnables'
 import systemPrompt from './systemPrompt'
 import { agentCheckpointer } from './memory'
 import { generateTitle } from './featrues/generateTitle'
+
+import { postSearch } from './tools'
 
 const AgentState = Annotation.Root({
   ...MessagesAnnotation.spec,
@@ -19,16 +26,19 @@ const AgentState = Annotation.Root({
 })
 
 export const createAgent = () => {
-  const tools: ClientTool[] = []
+  const tools: ClientTool[] = [postSearch]
   const modelWithTools = createModel().bindTools(tools)
 
   const toolNode = new ToolNode(tools)
-  const callModel = async (state: typeof AgentState.State) => {
+  const callModel = async (
+    state: typeof AgentState.State,
+    config: RunnableConfig,
+  ) => {
     // 图使用 messages 模式时会转发模型片段，节点仍需把完整回复写回状态。
-    const response = await modelWithTools.invoke([
-      new SystemMessage(systemPrompt),
-      ...state.messages,
-    ])
+    const response = await modelWithTools.invoke(
+      [new SystemMessage(systemPrompt), ...state.messages],
+      config,
+    )
 
     return { messages: [response] }
   }

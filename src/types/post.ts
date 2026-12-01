@@ -66,9 +66,16 @@ export type PostDetailResponse = {
 }
 
 // post点赞或收藏的响应
-
 export type postSaveOrLikeResponse = {
   postId: number
   userId: number
   createdAt: string
+}
+
+
+export type PostEvidence = {
+  postId: string | number
+  title: string
+  content: string
+  excerpt: string
 }

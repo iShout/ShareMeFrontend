@@ -13,6 +13,7 @@ import type {
   PostPreviewData,
   PostDetailResponse,
   postSaveOrLikeResponse,
+  PostEvidence,
 } from '@/types/post'
 
 import type { PageRequest, PageResponse } from '@/types/common'
@@ -119,3 +120,11 @@ export const postLikeCancel = (postId: string | number) => {
 export const postSaveCancel = (postId: string | number) => {
   return httpRequest<void>(`/posts/${postId}/save/cancel`)
 }
+
+// // rag查询post
+// export const searchPostRag = (query: string, options?: RequestOptions) => {
+//   return httpRequest<Array<PostEvidence>>('/posts/search/semantic', query, {
+//     ...options,
+//     method: 'POST',
+//   })
+// }

@@ -66,7 +66,7 @@ export async function streamAgent(
       for (const line of lines) {
         const event: AgentStreamEvent = JSON.parse(line)
 
-        if (event.type === 'done') return
+        if (event.type === 'done') return event.sources ?? []
         if (event.type === 'error') throw new Error('AI 回复生成失败')
         if (event.type === 'delta') onDelta(event.text)
         if (event.type === 'title') onTitle?.(event.title)

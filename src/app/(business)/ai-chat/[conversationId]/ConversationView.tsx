@@ -8,7 +8,10 @@ import { Query, type QueryPost } from '@/features/ai-chat/components/Query'
 import { Reply, ReplyStatus } from '@/features/ai-chat/components/Reply'
 import { takeFirstMessage } from '@/features/ai-chat/lib/first-message'
 import { fetchConversationHistory, streamAgent } from '@/features/ai-chat/lib/stream-agent'
-import type { Message } from '@/types/aiChat'
+import usePostDetail from '@/features/post/hooks/use-post-detail'
+import { useRequireAuth } from '@/features/auth/hooks/use-auth'
+import { likePost, postLikeCancel } from '@/api/post'
+import type { Message, PostSource } from '@/types/aiChat'
 
 type ConversationMessage = Message & {
   id: string
@@ -73,14 +76,18 @@ export function ConversationView({ conversationId }: { conversationId: string })
         await createConversation(conversationId, content, request.signal)
       }
       request.signal.throwIfAborted()
-      await streamAgent(
+      const sources = await streamAgent(
         conversationId,
         content,
         (delta) => updateReply(ReplyStatus.Generating, delta),
         request.signal,
         (title) => applyConversationTitle(conversationId, title),
       )
-      updateReply(ReplyStatus.Done)
+      setMessages((previous) => previous.map((message) => (
+        message.id === replyId
+          ? { ...message, status: ReplyStatus.Done, sources }
+          : message
+      )))
     } catch {
       updateReply(ReplyStatus.Error)
     } finally {
@@ -147,7 +154,7 @@ export function ConversationView({ conversationId }: { conversationId: string })
               </div>
             </div>
           )}
-          {messages.map(({ id, role, content, posts, status }) => (
+          {messages.map(({ id, role, content, posts, status, sources }) => (
             <div
               key={id}
               data-role={role}
@@ -155,7 +162,18 @@ export function ConversationView({ conversationId }: { conversationId: string })
             >
               {role === 'user'
                 ? <Query text={content} posts={posts} />
-                : <Reply text={content} status={status} />}
+                : (
+                  <>
+                    <Reply text={content} status={status} />
+                    {sources && sources.length > 0 && (
+                      <ul aria-label="参考帖子" className="mt-3 flex w-full min-w-0 list-none flex-col items-start gap-1 p-0">
+                        {sources.map((source) => (
+                          <PostSourceRow key={source.postId} source={source} />
+                        ))}
+                      </ul>
+                    )}
+                  </>
+                )}
             </div>
           ))}
         </div>
@@ -168,5 +186,73 @@ export function ConversationView({ conversationId }: { conversationId: string })
         <ChatInput onSend={sendMessage} sending={historyStatus !== 'settled' || sending} />
       </div>
     </section>
+  )
+}
+
+function PostSourceRow({ source }: { source: PostSource }) {
+  const requireAuth = useRequireAuth()
+  const [like, setLike] = useState({ isLiked: false, likeCount: 0 })
+  const [updating, setUpdating] = useState(false)
+  const likeRequest = useRef({ pending: false, version: 0 })
+  const { openPostDetail, modal } = usePostDetail(source.postId, {
+    ...like,
+    updating,
+    onToggle: toggleLike,
+  })
+
+  async function toggleLike() {
+    if (likeRequest.current.pending || !requireAuth()) return
+    likeRequest.current.pending = true
+    likeRequest.current.version += 1
+    setUpdating(true)
+    try {
+      if (like.isLiked) await postLikeCancel(source.postId)
+      else await likePost(source.postId)
+      setLike((previous) => ({
+        isLiked: !previous.isLiked,
+        likeCount: Math.max(0, previous.likeCount + (previous.isLiked ? -1 : 1)),
+      }))
+    } catch {
+      // 复用请求层的错误提示。
+    } finally {
+      likeRequest.current.pending = false
+      setUpdating(false)
+    }
+  }
+
+  function openSource() {
+    const { pending, version } = likeRequest.current
+    openPostDetail((post) => {
+      // 与点赞请求重叠的详情响应不覆盖当前点赞状态。
+      if (pending || version !== likeRequest.current.version) return
+      setLike({ isLiked: post.isLiked, likeCount: post.likeCount })
+    })
+  }
+
+  return (
+    <li className="min-w-0 max-w-full">
+      <button
+        type="button"
+        title={source.title}
+        className="inline-flex min-h-0 max-w-full cursor-pointer items-center justify-start gap-1.5 rounded-none bg-transparent px-0 py-1 text-left text-sm leading-6 text-muted transition-colors hover:text-primary focus-visible:text-primary focus-visible:underline focus-visible:underline-offset-4 focus-visible:outline-none"
+        onClick={openSource}
+      >
+        <span className="sr-only">查看原帖 </span>
+        <span className="min-w-0 truncate">参考：{source.title || '查看原帖'}</span>
+        <svg
+          aria-hidden="true"
+          className="size-3.5 shrink-0"
+          viewBox="0 0 24 24"
+          fill="none"
+          stroke="currentColor"
+          strokeWidth="1.75"
+          strokeLinecap="round"
+          strokeLinejoin="round"
+        >
+          <path d="m9 6 6 6-6 6" />
+        </svg>
+      </button>
+      {modal}
+    </li>
   )
 }
