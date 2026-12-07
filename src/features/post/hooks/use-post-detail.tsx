@@ -1,11 +1,12 @@
 import PostDetailModal from '../components/post-detail-modal'
 import type { PostLikeControls } from '../components/post-detail-modal'
+import type { PostDetailCallbacks } from '../components/post-detail-actions'
 import { useRef, useState } from 'react'
 import { getPostDetail, listPostImages, recordPostView } from '@/api/post'
 import { getAccessToken } from '@/lib/auth/token'
 import type { PostDetailResponse, PostImageResponse } from '@/types/post'
 
-export default function usePostDetail(postId: string, like: PostLikeControls) {
+export default function usePostDetail(postId: string, like: PostLikeControls, callbacks?: PostDetailCallbacks) {
   const [modalVisible, setVisible] = useState(false)
   const [detail, setDetail] = useState<{
     postData: PostDetailResponse
@@ -41,6 +42,7 @@ export default function usePostDetail(postId: string, like: PostLikeControls) {
       postData={detail?.postData ?? null}
       images={detail?.images ?? []}
       like={like}
+      callbacks={callbacks}
     />
   )
 

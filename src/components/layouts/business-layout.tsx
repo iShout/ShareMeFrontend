@@ -16,8 +16,9 @@ export function BusinessLayout({ children }: { children: ReactNode }) {
   const isChatRoute = pathname === '/ai-chat' || pathname.startsWith('/ai-chat/')
   const isPublishRoute =
     pathname === '/post/new' || pathname.startsWith('/post/new/')
+  const isPostEditRoute = /^\/post\/[1-9]\d*\/edit$/.test(pathname)
   const isOwnProfile = pathname === '/user'
-  const requiresAuth = isPublishRoute || isChatRoute || isOwnProfile
+  const requiresAuth = isPublishRoute || isPostEditRoute || isChatRoute || isOwnProfile
   const blocked = requiresAuth && session.status !== AuthSessionStatus.Authenticated
   // 个人中心自己隐藏未登录内容，布局保留页面路由段供 Next.js 校验。
   const hidePage = blocked && !isOwnProfile

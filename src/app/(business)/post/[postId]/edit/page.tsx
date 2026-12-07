@@ -1,4 +1,5 @@
 import { notFound } from "next/navigation";
+import PostEditForm from "./post-edit-form";
 
 export default async function Page({
   params,
@@ -7,5 +8,5 @@ export default async function Page({
 }) {
   const { postId } = await params;
   if (!/^[1-9]\d*$/.test(postId)) notFound();
-  return <div />;
+  return <PostEditForm postId={postId} />;
 }

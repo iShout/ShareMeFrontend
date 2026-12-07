@@ -26,6 +26,7 @@ type PostImageUploadProps = {
   fileList: UploadFile[]
   onChange: (files: UploadFile[]) => void
   disabled?: boolean
+  mode?: 'create' | 'edit'
 }
 
 const MAX_IMAGES = 9
@@ -34,9 +35,11 @@ export default function PostImageUpload({
   fileList,
   onChange,
   disabled = false,
+  mode = 'create',
 }: PostImageUploadProps) {
   const { message } = App.useApp()
   const sortId = useId()
+  const action = mode === 'edit' ? '保存' : '发布'
   const sensors = useSensors(
     useSensor(PointerSensor, { activationConstraint: { distance: 6 } }),
     useSensor(KeyboardSensor, {
@@ -130,7 +133,7 @@ export default function PostImageUpload({
         </SortableContext>
       </DndContext>
       <p className="m-0 mt-2 text-xs text-neutral-500">
-        可不添加图片直接发布；最多支持 9 张 JPG、PNG、WebP，原图每张最多 20MB，发布前自动优化至每张不超过 2MB。
+        可不添加图片直接{action}；最多支持 9 张 JPG、PNG、WebP，原图每张最多 20MB，{action}前自动优化至每张不超过 2MB。
         拖动左上角手柄排序，首张作为封面。
       </p>
     </div>

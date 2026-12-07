@@ -21,9 +21,8 @@ import type { PageRequest, PageResponse } from '@/types/common'
 export const getCategories = (options?: RequestOptions) =>
   httpRequest<CategoryResponse[]>('/categories', undefined, options)
 
-// 帖子 CRUD 接口实现后在此继续添加。
-export const listPostImages = (postId: string | number) =>
-  httpRequest<PostImageResponse[]>(`/posts/${postId}/images`)
+export const listPostImages = (postId: string | number, options?: RequestOptions) =>
+  httpRequest<PostImageResponse[]>(`/posts/${postId}/images`, undefined, options)
 
 export function uploadPostImage(
   postId: string | number,
@@ -69,6 +68,12 @@ export const createNewPost = (data: CreatePostRequest) =>
     method: 'POST',
   })
 
+export const updatePost = (postId: string | number, data: CreatePostRequest) =>
+  httpRequest<CreatePostResponse>(`/posts/${postId}/update`, data, { method: 'PUT' })
+
+export const deletePost = (postId: string | number) =>
+  httpRequest<number>(`/posts/${postId}/delete`, undefined, { method: 'DELETE' })
+
 // 分页查询帖子
 export const getPostsList = (
   data: PageRequest & { userId?: number },
@@ -91,8 +96,8 @@ export const getMyPostsList = (
   })
 
 // 查询帖子详情
-export const getPostDetail = (postId: string | number) => {
-  return httpRequest<PostDetailResponse>(`/posts/${postId}/detail`)
+export const getPostDetail = (postId: string | number, options?: RequestOptions) => {
+  return httpRequest<PostDetailResponse>(`/posts/${postId}/detail`, undefined, options)
 }
 
 export const recordPostView = (postId: string | number) =>

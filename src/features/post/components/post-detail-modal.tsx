@@ -8,6 +8,7 @@ import {
   StarFilled,
 } from '@ant-design/icons'
 import Comments from '@/components/ui/comments'
+import MarkdownContent from '@/components/ui/markdown-content'
 import TextPreview from '@/components/ui/text-preview'
 import UserTag from '@/components/ui/user-tag'
 import { HTTP_CONFIG } from '@/config/http'
@@ -15,6 +16,7 @@ import { useRequireAuth } from '@/features/auth/hooks/use-auth'
 import { getAvatarImageUrl } from '@/features/auth/lib/avatar'
 import type { PostDetailResponse, PostImageResponse } from '@/types/post'
 import { savePost, postSaveCancel } from '@/api/post'
+import PostDetailActions, { type PostDetailCallbacks } from './post-detail-actions'
 
 export type PostLikeControls = {
   isLiked: boolean
@@ -29,6 +31,7 @@ type PostDetailModalProps = {
   postData: PostDetailResponse | null
   images: PostImageResponse[]
   like: PostLikeControls
+  callbacks?: PostDetailCallbacks
 }
 
 export default function PostDetailModal({
@@ -37,6 +40,7 @@ export default function PostDetailModal({
   postData,
   images,
   like,
+  callbacks,
 }: PostDetailModalProps) {
   const firstImage = images[0]
   const ratio = firstImage
@@ -49,6 +53,8 @@ export default function PostDetailModal({
       open={open}
       onCancel={onClose}
       centered
+      closable={false}
+      destroyOnHidden
       footer={null}
       width={modalWidth}
       className="max-w-[calc(100vw-32px)] pb-0 max-[680px]:w-[calc(100vw-24px)]! max-[680px]:max-w-[calc(100vw-24px)] focus-visible:outline-none"
@@ -56,7 +62,6 @@ export default function PostDetailModal({
         container:
           'overflow-hidden rounded-[20px] p-0 text-foreground',
         body: 'p-0',
-        close: 'text-neutral-500 hover:text-neutral-900',
       }}
     >
       <div
@@ -70,6 +75,8 @@ export default function PostDetailModal({
             postData={postData}
             images={images}
             like={like}
+            callbacks={callbacks}
+            onClose={onClose}
           />
         ) : (
           <>
@@ -103,10 +110,14 @@ function PostDetailContent({
   postData,
   images,
   like,
+  callbacks,
+  onClose,
 }: {
   postData: PostDetailResponse
   images: PostImageResponse[]
   like: PostLikeControls
+  callbacks?: PostDetailCallbacks
+  onClose: () => void
 }) {
   const requireAuth = useRequireAuth()
   const {
@@ -203,8 +214,11 @@ function PostDetailContent({
 
       {/* 右侧详情，桌面端固定 400px */}
       <div className="flex min-h-0 w-100 shrink-0 flex-col border-l border-neutral-200 max-[680px]:w-full max-[680px]:flex-1 max-[680px]:border-t max-[680px]:border-l-0">
-        <div className="flex shrink-0 items-center gap-3 pt-6 pr-14 pb-5 pl-6 max-[680px]:px-5 max-[680px]:py-3">
-          <UserTag user={userInfo} className="min-w-0" />
+        <div className="flex shrink-0 items-center gap-3 px-6 pt-6 pb-5 max-[680px]:px-5 max-[680px]:py-3">
+          <UserTag user={userInfo} className="min-w-0 flex-1 [&_p]:truncate" />
+          <div className="shrink-0">
+            <PostDetailActions authorId={userId} postId={postId} callbacks={callbacks} onClose={onClose} />
+          </div>
         </div>
 
         <Comments
@@ -253,9 +267,9 @@ function PostDetailContent({
             <h2 className="m-0 mb-3 text-xl leading-relaxed font-semibold">
               {post.title}
             </h2>
-            <p className="m-0 mb-3 text-sm leading-relaxed text-neutral-700">
-              {post.content}
-            </p>
+            <div className="mb-3">
+              <MarkdownContent text={post.content} preserveLineBreaks openLinksInNewTab />
+            </div>
             <div className="mb-4 flex flex-wrap gap-x-3 gap-y-1 text-sm text-slate-600">
               {post.tags.map((tag) => (
                 <span key={tag}>#{tag}</span>

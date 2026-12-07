@@ -11,6 +11,7 @@ import type { UserResponse } from '@/types/user'
 import type { PostPreviewData } from '@/types/post'
 import { HeartOutlined, HeartFilled } from '@ant-design/icons'
 import usePostDetail from '../hooks/use-post-detail'
+import type { PostDetailCallbacks } from './post-detail-actions'
 import { likePost, postLikeCancel } from '@/api/post'
 
 export const POST_PLACEHOLDER = '/preview-placeholder.jpg'
@@ -19,11 +20,13 @@ const PREVIEW_CONTENT_MAX_LENGTH = 50
 type PostPreviewProps = {
   postData?: Partial<PostPreviewData> | null
   loading?: boolean
+  detailCallbacks?: PostDetailCallbacks
 }
 
 export default function PostPreview({
   postData,
   loading = false,
+  detailCallbacks,
 }: PostPreviewProps = {}) {
   const requireAuth = useRequireAuth()
   const [likeOverride, setLikeOverride] = useState<{
@@ -68,7 +71,7 @@ export default function PostPreview({
     updating: likeUpdating,
     onToggle: toggleLike,
   }
-  const { openPostDetail, modal } = usePostDetail(String(postId ?? ''), like)
+  const { openPostDetail, modal } = usePostDetail(String(postId ?? ''), like, detailCallbacks)
 
   async function toggleLike() {
     if (!canOpenPost || likeRequest.current.pending || !requireAuth()) return

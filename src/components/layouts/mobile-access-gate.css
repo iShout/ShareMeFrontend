@@ -1,0 +1,24 @@
+.mobile-access-app {
+  display: contents;
+}
+
+.mobile-access-notice {
+  display: grid;
+  min-height: 100dvh;
+  place-items: center;
+  padding: 24px;
+  background: #faf8f2;
+}
+
+.mobile-access-notice-image {
+  display: block;
+  width: min(100%, 440px, calc(100dvh - 48px));
+  height: auto;
+}
+
+@media (hover: none) and (pointer: coarse) and (max-width: 767px),
+  (hover: none) and (pointer: coarse) and (max-height: 767px) {
+  .mobile-access-app {
+    display: none;
+  }
+}

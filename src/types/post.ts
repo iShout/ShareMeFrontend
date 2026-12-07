@@ -50,6 +50,7 @@ export interface CreatePostRequest {
 // post详情的响应
 export type PostDetailResponse = {
   postId: number
+  categoryId: number
   title: string
   content: string
   createdAt: string

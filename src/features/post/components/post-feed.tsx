@@ -1,10 +1,12 @@
 'use client'
 
 import { useEffect, useRef, useState } from 'react'
+import { useRouter } from 'next/navigation'
 import { Masonry, Skeleton } from 'antd'
 import type { RequestOptions } from '@/lib/http'
 import type { PageRequest, PageResponse } from '@/types/common'
 import PostPreview from '@/features/post/components/post-preview'
+import { rememberPostEditSource } from '@/features/post/lib/post-mutations'
 import type { PostPreviewData } from '@/types/post'
 
 const PAGE_SIZE = 10
@@ -19,46 +21,58 @@ type PostFeedProps = {
   emptyText?: string
 }
 
-export default function PostFeed({ loadPage, label, emptyText = '暂无帖子' }: PostFeedProps) {
-  const [posts, setPosts] = useState<PostPreviewData[]>([])
-  const [currentPage, setCurrentPage] = useState(1)
-  const [status, setStatus] = useState<'loading' | 'ready' | 'error'>('loading')
-  const [hasMore, setHasMore] = useState(true)
-  const sentinelRef = useRef<HTMLDivElement>(null)
+type FeedState = {
+  posts: PostPreviewData[]
+  nextPage: number | null
+  status: 'loading' | 'ready' | 'error'
+}
 
-  // loading 时请求当前页；重试只切换状态，不增加页码。
+export default function PostFeed({ loadPage, label, emptyText = '暂无帖子' }: PostFeedProps) {
+  const router = useRouter()
+  const [feed, setFeed] = useState<FeedState>({ posts: [], nextPage: 1, status: 'loading' })
+  const { posts, nextPage, status } = feed
+  const feedRef = useRef<HTMLElement>(null)
+  const sentinelRef = useRef<HTMLDivElement>(null)
+  const scrollAnchor = useRef<{ deletedPostId: number; card: HTMLElement; top: number } | null>(null)
+
   useEffect(() => {
-    if (status !== 'loading') return
+    if (status !== 'loading' || nextPage === null) return
     const controller = new AbortController()
     const { signal } = controller
 
-    loadPage({ size: PAGE_SIZE, page: currentPage }, { signal, showErrorMessage: false })
+    loadPage({ size: PAGE_SIZE, page: nextPage }, { signal, showErrorMessage: false })
       .then((response) => {
         if (signal.aborted) return
-
-        // 新一页追加到已有帖子后面，保留已浏览的内容。
-        setPosts((previous) => [...previous, ...response.items])
-        setHasMore(response.page < response.totalPages)
-        setStatus('ready')
+        setFeed((current) => {
+          if (current.status !== 'loading' || current.nextPage !== nextPage) return current
+          const loadedIds = new Set(current.posts.map(({ postId }) => postId))
+          return {
+            posts: [...current.posts, ...response.items.filter(({ postId }) => !loadedIds.has(postId))],
+            nextPage: response.page < response.totalPages ? response.page + 1 : null,
+            status: 'ready',
+          }
+        })
       })
       .catch(() => {
-        if (!signal.aborted) setStatus('error')
+        if (signal.aborted) return
+        setFeed((current) => current.status === 'loading' && current.nextPage === nextPage
+          ? { ...current, status: 'error' }
+          : current)
       })
 
     return () => controller.abort()
-  }, [currentPage, loadPage, status])
+  }, [nextPage, loadPage, status])
 
   useEffect(() => {
     const sentinel = sentinelRef.current
-    if (!sentinel || status !== 'ready' || !hasMore) return
+    if (!sentinel || status !== 'ready' || nextPage === null) return
 
     const observer = new IntersectionObserver(
       ([entry]) => {
         if (!entry.isIntersecting) return
         // 触发后先断开观察，下一页加载完成再恢复。
         observer.disconnect()
-        setStatus('loading')
-        setCurrentPage((page) => page + 1)
+        setFeed((current) => ({ ...current, status: 'loading' }))
       },
       { rootMargin: '0px 0px 400px 0px' }, // 距离底部 400px 时提前加载。
     )
@@ -67,20 +81,63 @@ export default function PostFeed({ loadPage, label, emptyText = '暂无帖子' }
     return () => {
       observer.disconnect()
     }
-  }, [status, hasMore])
+  }, [status, nextPage])
+
+  function handleEdit(postId: number) {
+    rememberPostEditSource(postId, (patch) => {
+      setFeed((current) => ({
+        ...current,
+        posts: current.posts.map((post) => post.postId === postId ? { ...post, ...patch } : post),
+      }))
+    })
+    router.push(`/post/${postId}/edit`)
+  }
+
+  function handleDelete(postId: number) {
+    scrollAnchor.current = null
+    const cards = feedRef.current?.querySelectorAll<HTMLElement>('[data-post-id]') ?? []
+    for (const card of cards) {
+      if (card.dataset.postId === String(postId)) continue
+      const { top, bottom } = card.getBoundingClientRect()
+      if (bottom > 0 && top < window.innerHeight) {
+        scrollAnchor.current = { deletedPostId: postId, card, top }
+        break
+      }
+    }
+
+    setFeed((current) => {
+      const posts = current.posts.filter((post) => post.postId !== postId)
+      return {
+        posts,
+        // 删除会让服务端后续数据前移，从仍有空位的那一页继续。
+        nextPage: current.nextPage === null ? null : Math.min(current.nextPage, Math.floor(posts.length / PAGE_SIZE) + 1),
+        status: current.status === 'loading' ? 'ready' : current.status,
+      }
+    })
+  }
 
   const items = posts.map((post) => ({ key: post.postId, data: post }))
 
   return (
-    <section className="w-full min-w-0" aria-label={label}>
+    <section ref={feedRef} className="w-full min-w-0" aria-label={label}>
       <Masonry<PostPreviewData | null>
         columns={{ xs: 2, sm: 2, md: 3, lg: 4, xl: 4 }}
         gutter={[24, 32]}
         fresh
         items={status === 'loading' ? [...items, ...LOADING_ITEMS] : items}
         itemRender={({ data }) =>
-          data ? <PostPreview postData={data} /> : <PostSkeleton />
+          data ? (
+            <div data-post-id={data.postId}>
+              <PostPreview postData={data} detailCallbacks={{ onEdit: handleEdit, onDelete: handleDelete }} />
+            </div>
+          ) : <PostSkeleton />
         }
+        onLayoutChange={(layout) => {
+          const anchor = scrollAnchor.current
+          if (!anchor || layout.some(({ key }) => key === anchor.deletedPostId)) return
+          scrollAnchor.current = null
+          window.scrollBy(0, anchor.card.getBoundingClientRect().top - anchor.top)
+        }}
       />
 
       {/* 观察这个底部标记，判断是否需要加载下一页。 */}
@@ -94,12 +151,12 @@ export default function PostFeed({ loadPage, label, emptyText = '暂无帖子' }
           <button
             type="button"
             className="min-h-0 bg-transparent px-2 py-1 text-primary"
-            onClick={() => setStatus('loading')}
+            onClick={() => setFeed((current) => ({ ...current, status: 'loading' }))}
           >
             加载失败，点击重试
           </button>
         )}
-        {status === 'ready' && !hasMore &&
+        {status === 'ready' && nextPage === null &&
           (posts.length === 0 ? emptyText : '已经到底了')}
       </div>
     </section>

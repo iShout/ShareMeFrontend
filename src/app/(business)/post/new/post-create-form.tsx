@@ -7,6 +7,7 @@ import type { UploadFile } from 'antd'
 import PostGenerator from '@/features/ai-chat/components/PostGenerator'
 import PostPreview from '@/features/post/components/post-preview'
 import PostImageUpload from '@/features/post/components/post-image-upload'
+import PostMarkdownEditor from '@/features/post/components/post-markdown-editor'
 import { preparePostImages } from '@/features/post/lib/prepare-post-images'
 import { useAuth } from '@/features/auth/hooks/use-auth'
 import { getCategories, createNewPost, syncPostImages } from '@/api/post'
@@ -242,7 +243,7 @@ export default function PostCreateForm() {
                     className={`inline-flex! h-10! items-center! justify-center! rounded-full! border-0! px-5! text-center! text-base! leading-none! shadow-none! before:hidden! ${
                       categoryId === category.id
                         ? 'bg-primary-hover! font-semibold text-accent!'
-                        : 'bg-surface! text-muted! hover:text-accent!'
+                        : 'bg-transparent! text-muted! hover:text-accent!'
                     }`}
                   >
                     {category.name}
@@ -272,24 +273,9 @@ export default function PostCreateForm() {
             />
           </Form.Item>
 
-          <Form.Item
-            name="content"
-            label="正文"
-            rules={[
-              { required: true, whitespace: true, message: '请输入正文' },
-            ]}
-          >
-            <Input.TextArea
-              disabled={isPublishing || createdPostId !== null}
-              placeholder="记录这篇帖子的内容…"
-              rows={8}
-              maxLength={1000}
-              showCount
-              className="resize-y"
-            />
-          </Form.Item>
+          <PostMarkdownEditor content={content} disabled={isPublishing || createdPostId !== null} />
 
-          <Form.Item name="tags" label="标签">
+          <Form.Item name="tags" label="标签" hidden>
             <Select
               disabled={isPublishing || createdPostId !== null}
               mode="multiple"
