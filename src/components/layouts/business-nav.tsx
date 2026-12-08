@@ -3,23 +3,27 @@
 import Link from 'next/link'
 import Image from 'next/image'
 import { usePathname } from 'next/navigation'
-import { Button } from 'antd'
-import { DeepSeekFilled } from '@ant-design/icons'
+import { Badge, Button } from 'antd'
+import { BellOutlined, DeepSeekFilled } from '@ant-design/icons'
 import { useAuth } from '@/features/auth/hooks/use-auth'
 import { AuthSessionStatus } from '@/features/auth/types'
 import { DiscoverIcon } from '@/components/icons/discover-icon'
 import { PublishIcon } from '@/components/icons/publish-icon'
 import { UserIcon } from '@/components/icons/user-icon'
+import { useNotificationReadState } from '@/app/(business)/notifications/notification-read-state'
 
 export function BusinessNav({ onLogout }: { onLogout: () => void }) {
   const pathname = usePathname()
   const { session, openAuth } = useAuth()
   const isAuthenticated = session.status === AuthSessionStatus.Authenticated
+  const { unreadCounts } = useNotificationReadState()
+  const hasUnreadNotifications = Object.values(unreadCounts).some((count) => count > 0)
 
   const navList = [
     { href: '/post', label: '发现', icon: DiscoverIcon },
     { href: '/post/new', label: '发布', icon: PublishIcon },
     { href: '/ai-chat', label: 'AI', icon: DeepSeekFilled },
+    { href: '/notifications', label: '通知', icon: BellOutlined },
   ]
   if (isAuthenticated) {
     navList.push({
@@ -68,7 +72,16 @@ export function BusinessNav({ onLogout }: { onLogout: () => void }) {
           ) : (
             <Icon aria-hidden="true" className="size-5 shrink-0 [&>svg]:size-full" />
           )}
-          <span>{label}</span>
+          {href === '/notifications' ? (
+            <Badge dot={hasUnreadNotifications} color="var(--primary)" offset={[4, 0]} className="text-inherit [font:inherit]">
+              <span>
+                {label}
+                {hasUnreadNotifications && <span className="sr-only">，有未读通知</span>}
+              </span>
+            </Badge>
+          ) : (
+            <span>{label}</span>
+          )}
         </Link>
       ))}
       {session.status !== AuthSessionStatus.Loading && (

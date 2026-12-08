@@ -1,8 +1,8 @@
 'use client'
 
-import { useEffect, useRef, useState, type ReactNode, type SubmitEvent } from 'react'
-import { CloseOutlined, CommentOutlined, SendOutlined } from '@ant-design/icons'
-import { Avatar, Button, Flex, Input, Pagination, Skeleton, Tag, Typography, type InputRef } from 'antd'
+import { useEffect, useRef, useState, type ReactNode } from 'react'
+import { CommentOutlined } from '@ant-design/icons'
+import { Avatar, Button, Flex, Pagination, Skeleton, Tag, Typography } from 'antd'
 import dayjs from 'dayjs'
 import Translate from '@/features/ai-chat/components/Translate'
 import { useAuth, useRequireAuth } from '@/features/auth/hooks/use-auth'
@@ -10,6 +10,7 @@ import { getAvatarImageUrl } from '@/features/auth/lib/avatar'
 import { AuthSessionStatus } from '@/features/auth/types'
 import { HttpError, httpRequest } from '@/lib/http'
 import type { PageResponse } from '@/types/common'
+import { CommentInput, type CommentReplyTarget } from './comment-input'
 
 const COMMENTS_PAGE_SIZE = 20
 const REPLIES_PAGE_SIZE = 10
@@ -36,7 +37,6 @@ type TopComment = CommentData & {
   childrenComments: Reply[]
 }
 
-type ReplyTarget = { commentId: number; name: string }
 
 type CommentsProps = {
   postId: number
@@ -58,10 +58,7 @@ export default function Comments({ postId, postAuthorId, children, actions }: Co
   const [page, setPage] = useState(1)
   const [revision, setRevision] = useState(0)
   const [result, setResult] = useState<CommentsResult>()
-  const [draft, setDraft] = useState('')
-  const [replyTarget, setReplyTarget] = useState<ReplyTarget>()
-  const [sending, setSending] = useState(false)
-  const input = useRef<InputRef>(null)
+  const [replyTarget, setReplyTarget] = useState<CommentReplyTarget>()
   const list = useRef<HTMLDivElement>(null)
   const requestKey = [postId, page, revision, sessionStatus, session.user?.id].join(':')
   const current = result?.key === requestKey ? result : undefined
@@ -90,36 +87,18 @@ export default function Comments({ postId, postAuthorId, children, actions }: Co
 
   const reload = () => setRevision((value) => value + 1)
 
-  function startReply(target: ReplyTarget) {
+  function startReply(target: CommentReplyTarget) {
     if (!requireAuth()) return
     setReplyTarget(target)
-    input.current?.focus()
   }
 
-  async function sendComment(event: SubmitEvent<HTMLElement>) {
-    event.preventDefault()
-    const content = draft.trim()
-    if (!content || sending || !requireAuth()) return
-
-    const body = new URLSearchParams({ postId: String(postId), commentContent: content })
-    if (replyTarget) body.set('replyToCommentId', String(replyTarget.commentId))
-
-    setSending(true)
-    try {
-      await httpRequest<number>('/comments/create', body, { method: 'POST' })
-      setDraft('')
-      setReplyTarget(undefined)
-      if (!replyTarget) setPage(1)
-      reload()
-    } catch {
-      // HTTP 层会显示发送错误，保留输入内容供重试。
-    } finally {
-      setSending(false)
-    }
+  function handleCommentSent() {
+    if (!replyTarget) setPage(1)
+    setReplyTarget(undefined)
+    reload()
   }
 
   const commentPage = current?.data
-  const hasDraft = draft.trim().length > 0
 
   return (
     <>
@@ -181,59 +160,21 @@ export default function Comments({ postId, postAuthorId, children, actions }: Co
         </Flex>
       </Flex>
 
-      <Flex vertical gap={6} className="shrink-0 px-5 py-3">
-        {replyTarget && (
-          <Flex align="center" gap={4}>
-            <Typography.Text type="secondary" ellipsis>回复 @{replyTarget.name}</Typography.Text>
-            <Button
-              type="text"
-              size="small"
-              icon={<CloseOutlined />}
-              aria-label="取消回复"
-              disabled={sending}
-              onClick={() => setReplyTarget(undefined)}
-            />
+      <CommentInput
+        postId={postId}
+        replyTarget={replyTarget}
+        onCancelReply={() => setReplyTarget(undefined)}
+        onSent={handleCommentSent}
+        className="shrink-0 px-5 py-3"
+      >
+        {actions}
+        {commentPage && (
+          <Flex align="center" gap={4} aria-label={commentPage.total + ' 条顶级评论'}>
+            <CommentOutlined className="text-xl" />
+            <Typography.Text>{commentPage.total}</Typography.Text>
           </Flex>
         )}
-        <Flex align="center" gap={12} wrap>
-          <Flex component="form" flex={1} align="center" className="min-w-28" onSubmit={sendComment}>
-            <Input
-              ref={input}
-              value={draft}
-              disabled={sending}
-              aria-label={replyTarget ? '回复内容' : '评论内容'}
-              placeholder={replyTarget ? '写下你的回复…' : '说点什么…'}
-              size="large"
-              variant="outlined"
-              className="min-w-0 flex-1 rounded-full bg-transparent px-4 text-sm/6 text-muted"
-              onChange={(event) => setDraft(event.target.value)}
-            />
-            <div
-              data-visible={hasDraft}
-              inert={!hasDraft}
-              className="group -my-1 w-0 shrink-0 overflow-clip py-1 transition-[width] duration-220 ease-out data-[visible=true]:w-12 motion-reduce:transition-none"
-            >
-              <Button
-                type="primary"
-                size="large"
-                shape="circle"
-                htmlType="submit"
-                icon={<SendOutlined />}
-                aria-label={replyTarget ? '发送回复' : '发送评论'}
-                loading={sending}
-                className="ml-1 translate-x-2 scale-75 opacity-0 transition-[translate,scale,opacity] duration-220 ease-[cubic-bezier(0.2,1.45,0.5,1)] group-data-[visible=true]:translate-x-0 group-data-[visible=true]:scale-100 group-data-[visible=true]:opacity-100 motion-reduce:transition-none"
-              />
-            </div>
-          </Flex>
-          {actions}
-          {commentPage && (
-            <Flex align="center" gap={4} aria-label={commentPage.total + ' 条顶级评论'}>
-              <CommentOutlined className="text-xl" />
-              <Typography.Text>{commentPage.total}</Typography.Text>
-            </Flex>
-          )}
-        </Flex>
-      </Flex>
+      </CommentInput>
     </>
   )
 }
@@ -245,7 +186,7 @@ function CommentThread({
 }: {
   comment: TopComment
   postAuthorId: number
-  onReply: (target: ReplyTarget) => void
+  onReply: (target: CommentReplyTarget) => void
 }) {
   const [replyPage, setReplyPage] = useState<PageResponse<Reply>>()
   const [loading, setLoading] = useState(false)
@@ -317,7 +258,7 @@ function CommentRow({
 }: {
   comment: TopComment | Reply
   postAuthorId: number
-  onReply: (target: ReplyTarget) => void
+  onReply: (target: CommentReplyTarget) => void
 }) {
   const isReply = 'username' in comment
   const name = isReply ? comment.username : comment.nickname
