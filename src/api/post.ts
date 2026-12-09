@@ -10,6 +10,7 @@ import type {
   SyncPostImagesRequest,
   CreatePostResponse,
   CreatePostRequest,
+  PostListSort,
   PostPreviewData,
   PostDetailResponse,
   postSaveOrLikeResponse,
@@ -76,7 +77,7 @@ export const deletePost = (postId: string | number) =>
 
 // 分页查询帖子
 export const getPostsList = (
-  data: PageRequest & { userId?: number },
+  data: PageRequest & { userId?: number; sort?: PostListSort },
   options?: RequestOptions,
 ) => {
   return httpRequest<PageResponse<PostPreviewData>>('/posts/list', data, {

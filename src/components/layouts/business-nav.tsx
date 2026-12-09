@@ -16,8 +16,7 @@ export function BusinessNav({ onLogout }: { onLogout: () => void }) {
   const pathname = usePathname()
   const { session, openAuth } = useAuth()
   const isAuthenticated = session.status === AuthSessionStatus.Authenticated
-  const { unreadCounts } = useNotificationReadState()
-  const hasUnreadNotifications = Object.values(unreadCounts).some((count) => count > 0)
+  const { unread } = useNotificationReadState()
 
   const navList = [
     { href: '/post', label: '发现', icon: DiscoverIcon },
@@ -72,11 +71,11 @@ export function BusinessNav({ onLogout }: { onLogout: () => void }) {
           ) : (
             <Icon aria-hidden="true" className="size-5 shrink-0 [&>svg]:size-full" />
           )}
-          {href === '/notifications' ? (
-            <Badge dot={hasUnreadNotifications} color="var(--primary)" offset={[4, 0]} className="text-inherit [font:inherit]">
+          {href === '/notifications' && unread.total > 0 ? (
+            <Badge dot offset={[4, 0]} className="text-inherit [font:inherit]">
               <span>
                 {label}
-                {hasUnreadNotifications && <span className="sr-only">，有未读通知</span>}
+                <span className="sr-only">，有未读通知</span>
               </span>
             </Badge>
           ) : (

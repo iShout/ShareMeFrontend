@@ -4,6 +4,13 @@ import type { PageResponse } from '@/types/common'
 
 export type NotificationCategory = 'comments' | 'likes-and-saves' | 'follows'
 
+export type UnreadNotifications = {
+  total: number
+  comments: number
+  likesAndSaves: number
+  follows: number
+}
+
 type NotificationEvent = {
   notificationId: number
   recipientId: number
@@ -31,6 +38,9 @@ export const notificationCategory = {
 
 export const getNotifications = (category: NotificationCategory, page = 1, options?: RequestOptions) =>
   httpRequest<PageResponse<Notification>>(`/notifications/${category}`, { page }, options)
+
+export const getUnreadNotifications = (options?: RequestOptions) =>
+  httpRequest<UnreadNotifications>('/notifications/unread', undefined, options)
 
 export const markNotificationRead = (id: number) =>
   httpRequest<void>(`/notifications/${id}/read`, undefined, { method: 'PATCH' })

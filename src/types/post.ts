@@ -20,6 +20,8 @@ export interface SyncPostImageItem {
 export interface SyncPostImagesRequest {
   images: SyncPostImageItem[]
 }
+export type PostListSort = 'DEFAULT' | 'HOT'
+
 export interface PostPreviewData {
   postId: number
   image?: string

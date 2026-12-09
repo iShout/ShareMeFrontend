@@ -16,17 +16,16 @@ import { NotificationItem } from './notification-item'
 import { useNotificationReadState } from './notification-read-state'
 
 const tabs = [
-  { key: 'comments', label: '评论' },
-  { key: 'likes-and-saves', label: '点赞和收藏' },
-  { key: 'follows', label: '新增关注' },
+  { key: 'comments', countKey: 'comments', label: '评论' },
+  { key: 'likes-and-saves', countKey: 'likesAndSaves', label: '点赞和收藏' },
+  { key: 'follows', countKey: 'follows', label: '新增关注' },
 ] as const
 
 export function Notifications() {
   const { session, openAuth } = useAuth()
-  const { unreadCounts, refresh } = useNotificationReadState()
+  const { unread, refresh } = useNotificationReadState()
   const [category, setCategory] = useState<NotificationCategory>('comments')
   const [markingAll, setMarkingAll] = useState(false)
-  const hasUnread = Object.values(unreadCounts).some((count) => count > 0)
 
   async function markAllRead() {
     setMarkingAll(true)
@@ -44,7 +43,7 @@ export function Notifications() {
     <section className="mx-auto max-w-190" aria-labelledby="notifications-heading">
       <div className="mb-4 flex items-center justify-between gap-3">
         <h1 id="notifications-heading" className="m-0">通知</h1>
-        {hasUnread && (
+        {unread.total > 0 && (
           <Button type="text" className="text-accent" loading={markingAll} onClick={markAllRead}>
             全部标为已读
           </Button>
@@ -64,11 +63,11 @@ export function Notifications() {
             item: { padding: '8px 18px' },
             indicator: { display: 'none' },
           }}
-          items={tabs.map(({ key, label }) => ({
+          items={tabs.map(({ key, countKey, label }) => ({
             key,
             label: (
               <Badge
-                count={unreadCounts[key]}
+                count={unread[countKey]}
                 size="small"
                 color="var(--primary)"
                 offset={[7, 1]}
